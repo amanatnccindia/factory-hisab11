@@ -277,7 +277,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Top Horizontal Pipeline Flow Strip (TextileFlow MFG style!) */}
-      <div className="flex items-center gap-2 touch-scroll-x pb-1">
+      <div className="flex items-center gap-1.5 touch-scroll-x pb-1">
         {topSteps.map((step, idx) => {
           const Icon = step.icon;
           return (
@@ -285,26 +285,26 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(step.to)}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-border-warm hover:border-navy/30 shadow-card transition shrink-0 min-w-[162px] text-left"
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-white border border-border-warm hover:border-navy/30 shadow-card transition shrink-0 lg:shrink lg:flex-1 min-w-[136px] lg:min-w-0 text-left"
               >
                 <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                   style={{ backgroundColor: step.bg, color: step.color }}
                 >
                   <Icon className="w-4 h-4" />
                 </span>
-                <div>
-                  <div className="text-[11px] font-medium text-slate-subtle leading-tight">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-medium text-slate-subtle leading-tight truncate">
                     {step.label}
                   </div>
-                  <div className="text-[15px] font-bold text-slate-ink tabular-nums leading-tight mt-0.5">
+                  <div className="text-[13.5px] font-bold text-slate-ink tabular-nums leading-tight mt-0.5 whitespace-nowrap">
                     {step.value}{' '}
-                    <span className="text-[12px] font-normal text-slate-muted">{step.unit}</span>
+                    <span className="text-[11px] font-normal text-slate-muted">{step.unit}</span>
                   </div>
                 </div>
               </button>
               {idx < topSteps.length - 1 && (
-                <ChevronRight className="w-4 h-4 text-slate-subtle/60 shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-subtle/55 shrink-0" />
               )}
             </React.Fragment>
           );

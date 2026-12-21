@@ -64,7 +64,7 @@ const ADMIN_SIDEBAR_ITEMS: NavItem[] = [
   },
   {
     num: '06',
-    label: 'Raw Materials & Store',
+    label: 'Materials & Store',
     to: '/store',
     icon: Ruler,
   },
@@ -293,7 +293,7 @@ export const AppSidebar: React.FC<{
               onOpenSync();
               onCloseMobile();
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-slate-muted hover:bg-linen hover:text-slate-ink transition min-h-[38px]"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-slate-muted hover:bg-linen hover:text-slate-ink transition min-h-[38px] text-left"
           >
             <RefreshCw className="w-4 h-4 shrink-0 text-slate-subtle" />
             <span className="truncate flex-1">
