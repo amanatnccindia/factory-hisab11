@@ -31,11 +31,14 @@ export const OperationsPage: React.FC = () => {
 
   const [tab, setTab] = useState('sampling');
 
-  // Sampling form
+  // Sampling form (2-type Government / Tender workflow: Pitch Sample + PO-Specific Logo Sample)
   const [smpOpen, setSmpOpen] = useState(false);
+  const [smpType, setSmpType] = useState<NonNullable<SampleRecord['sampleType']>>('Pitch Sample (Before PO)');
   const [smpStyle, setSmpStyle] = useState('');
   const [smpBuyer, setSmpBuyer] = useState('');
   const [smpStage, setSmpStage] = useState<SampleRecord['stage']>('Proto');
+  const [smpLogo, setSmpLogo] = useState('');
+  const [smpSizes, setSmpSizes] = useState('');
   const [smpQty, setSmpQty] = useState('4');
   const [smpDue, setSmpDue] = useState(todayISO());
   const [smpCourier, setSmpCourier] = useState('');
@@ -136,11 +139,16 @@ export const OperationsPage: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-navy">{s.sampleCode}</span>
+                      <Badge tone={s.sampleType?.includes('PO-Specific') ? 'brass' : 'linen'}>
+                        {s.sampleType || 'Pitch Sample (Before PO)'}
+                      </Badge>
                       <Badge tone="navy">{s.stage}</Badge>
                       <Badge tone={s.status === 'Approved' ? 'sage' : s.status === 'Rejected' ? 'terracotta' : 'ochre'}>{s.status}</Badge>
                     </div>
                     <div className="text-xs text-slate-muted mt-1">
                       {s.styleName} • Buyer: <strong>{s.buyerName}</strong> • {s.qty} pcs • Due {formatDateShort(s.dueDate)}
+                      {s.logoSpec ? ` • Logo: ${s.logoSpec}` : ''}
+                      {s.sizeSetNotes ? ` • Sizes: ${s.sizeSetNotes}` : ''}
                       {s.courier ? ` • ${s.courier} ${s.trackingNo || ''}` : ''}
                     </div>
                   </div>
@@ -456,15 +464,26 @@ export const OperationsPage: React.FC = () => {
       )}
 
       {/* MODALS */}
-      <SheetModal open={smpOpen} onClose={() => setSmpOpen(false)} title="New Buyer Sample">
+      <SheetModal open={smpOpen} onClose={() => setSmpOpen(false)} title="New Buyer / Gov. Sample" subtitle="Track both Pitch Samples (before PO) and PO-Specific Logo Samples (must be approved before bulk work).">
         <div className="space-y-3">
+          <div>
+            <label className="atelier-label">Sampling Type</label>
+            <select className="atelier-input" value={smpType} onChange={(e) => setSmpType(e.target.value as NonNullable<SampleRecord['sampleType']>)}>
+              <option value="Pitch Sample (Before PO)">Pitch Sample (Before PO)</option>
+              <option value="PO-Specific Sample (Logo / Tender)">PO-Specific Sample (Logo / Tender)</option>
+            </select>
+          </div>
           <input className="atelier-input" placeholder="Style name (e.g. NCC Cap v1)" value={smpStyle} onChange={(e) => setSmpStyle(e.target.value)} />
-          <input className="atelier-input" placeholder="Buyer name" value={smpBuyer} onChange={(e) => setSmpBuyer(e.target.value)} />
+          <input className="atelier-input" placeholder="Buyer / Gov. Department name" value={smpBuyer} onChange={(e) => setSmpBuyer(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <select className="atelier-input" value={smpStage} onChange={(e) => setSmpStage(e.target.value as SampleRecord['stage'])}>
               {['Proto', 'Fit', 'Salesman', 'Size Set', 'PP', 'TOP'].map((st) => <option key={st} value={st}>{st}</option>)}
             </select>
             <input type="number" className="atelier-input" placeholder="Qty" value={smpQty} onChange={(e) => setSmpQty(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input className="atelier-input" placeholder="Logo / Tender spec (optional)" value={smpLogo} onChange={(e) => setSmpLogo(e.target.value)} />
+            <input className="atelier-input" placeholder="Size set (e.g. S, M, L, XL)" value={smpSizes} onChange={(e) => setSmpSizes(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <input type="date" className="atelier-input" value={smpDue} onChange={(e) => setSmpDue(e.target.value)} />
@@ -474,9 +493,12 @@ export const OperationsPage: React.FC = () => {
             if (!smpStyle.trim()) return;
             addSample({
               sampleCode: `SMP-${String(samples.length + 1).padStart(3, '0')}`,
+              sampleType: smpType,
               styleName: smpStyle.trim(),
               buyerName: smpBuyer.trim() || 'Buyer',
               stage: smpStage,
+              logoSpec: smpLogo.trim() || undefined,
+              sizeSetNotes: smpSizes.trim() || undefined,
               qty: Number(smpQty) || 1,
               dueDate: smpDue,
               courier: smpCourier.trim(),
@@ -485,6 +507,8 @@ export const OperationsPage: React.FC = () => {
             setSmpOpen(false);
             setSmpStyle('');
             setSmpBuyer('');
+            setSmpLogo('');
+            setSmpSizes('');
             setSmpCourier('');
           }}>Save Sample</Button>
         </div>

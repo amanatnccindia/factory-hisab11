@@ -449,9 +449,12 @@ export interface SampleRecord {
   id: string;
   sampleCode: string;
   projectId?: string;
+  sampleType?: 'Pitch Sample (Before PO)' | 'PO-Specific Sample (Logo / Tender)';
   styleName: string;
   buyerName: string;
   stage: 'Proto' | 'Fit' | 'Salesman' | 'Size Set' | 'PP' | 'TOP';
+  logoSpec?: string;
+  sizeSetNotes?: string;
   qty: number;
   dueDate: string;
   courier?: string;
