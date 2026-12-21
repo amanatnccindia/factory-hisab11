@@ -3,4 +3,4 @@ Allow: /
 
 Content-Signal: search=yes, ai-train=no
 
-Sitemap: https://adored-violet-gaur-45.hostingersite.com/sitemap.xml
+Sitemap: https://factoryhisab.store/sitemap.xml

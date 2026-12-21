@@ -4,8 +4,8 @@
   "title": "VastraLedger — Textile & Garment Factory ERP",
   "version": "1.0.0",
   "description": "Textile and finished garment factory ERP providing order management, cloth code inventory, 9-stage production tracking, WhatsApp task reminders, P&L costing, and chronological Google Sheets sync.",
-  "url": "https://adored-violet-gaur-45.hostingersite.com/",
-  "endpoint": "https://adored-violet-gaur-45.hostingersite.com/.well-known/mcp/server-card.json",
+  "url": "https://factoryhisab.store/",
+  "endpoint": "https://factoryhisab.store/.well-known/mcp/server-card.json",
   "transport": "webmcp",
   "capabilities": {
     "tools": true,
@@ -15,12 +15,12 @@
   "resources": [
     {
       "name": "llms-txt",
-      "uri": "https://adored-violet-gaur-45.hostingersite.com/llms.txt",
+      "uri": "https://factoryhisab.store/llms.txt",
       "mimeType": "text/plain"
     },
     {
       "name": "markdown-home",
-      "uri": "https://adored-violet-gaur-45.hostingersite.com/index.md",
+      "uri": "https://factoryhisab.store/index.md",
       "mimeType": "text/markdown"
     }
   ],
@@ -36,6 +36,6 @@
   ],
   "contact": {
     "email": "support@vastraledger.in",
-    "url": "https://adored-violet-gaur-45.hostingersite.com/contact.html"
+    "url": "https://factoryhisab.store/contact.html"
   }
 }

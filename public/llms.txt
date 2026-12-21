@@ -3,16 +3,16 @@
 > Easy-to-use ERP built for garment factories producing Tracksuits, Uniforms, T-Shirts, and custom bulk orders — with cloth codes, 9-stage production timelines, WhatsApp reminders, P&L costing, and chronological Google Sheets Sync.
 
 ## Key Pages
-- [Home Dashboard](https://adored-violet-gaur-45.hostingersite.com/): Overview KPIs, money-flow infographics, 9-stage pipeline status, and Assistant chat.
-- [Markdown Homepage](https://adored-violet-gaur-45.hostingersite.com/index.md): Concise Markdown representation of this site.
-- [About VastraLedger](https://adored-violet-gaur-45.hostingersite.com/about.html): Mission, capabilities, and supported factory roles.
-- [Contact](https://adored-violet-gaur-45.hostingersite.com/contact.html): Email (support@vastraledger.in), phone (+91 98110 44210), and address.
-- [Privacy Policy](https://adored-violet-gaur-45.hostingersite.com/privacy.html): Data handling and local/cloud storage policy.
-- [Terms of Service](https://adored-violet-gaur-45.hostingersite.com/terms.html): Terms governing use of VastraLedger.
+- [Home Dashboard](https://factoryhisab.store/): Overview KPIs, money-flow infographics, 9-stage pipeline status, and Assistant chat.
+- [Markdown Homepage](https://factoryhisab.store/index.md): Concise Markdown representation of this site.
+- [About VastraLedger](https://factoryhisab.store/about.html): Mission, capabilities, and supported factory roles.
+- [Contact](https://factoryhisab.store/contact.html): Email (support@vastraledger.in), phone (+91 98110 44210), and address.
+- [Privacy Policy](https://factoryhisab.store/privacy.html): Data handling and local/cloud storage policy.
+- [Terms of Service](https://factoryhisab.store/terms.html): Terms governing use of VastraLedger.
 
 ## Agent & Integration Resources
-- [MCP Server Card](https://adored-violet-gaur-45.hostingersite.com/.well-known/mcp/server-card.json): SEP-1649 machine-readable card describing capabilities and tool metadata.
-- [Sitemap](https://adored-violet-gaur-45.hostingersite.com/sitemap.xml): Full XML sitemap of public pages.
+- [MCP Server Card](https://factoryhisab.store/.well-known/mcp/server-card.json): SEP-1649 machine-readable card describing capabilities and tool metadata.
+- [Sitemap](https://factoryhisab.store/sitemap.xml): Full XML sitemap of public pages.
 - [Source Repository](https://github.com/cappiaman/factory-hisab): Public source repository.
 
 ## Core Modules (Interactive App)
