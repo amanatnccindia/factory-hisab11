@@ -245,9 +245,9 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : prev.syncQueue,
       }));
       pushToast({
-        title: res.ok ? 'Google Sheet Sync Complete' : 'Sync Issue',
+        title: res.ok ? 'Google Sheet Sync Complete' : 'Google Sheet Not Connected',
         description: res.message,
-        tone: res.ok ? 'success' : 'error',
+        tone: res.ok ? 'success' : 'warning',
       });
     } catch (err) {
       setState((prev) => ({

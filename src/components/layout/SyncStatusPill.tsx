@@ -3,18 +3,22 @@ import { RefreshCw, CheckCircle2, Clock, AlertCircle, Download } from 'lucide-re
 import { useERP } from '@/store/useERPStore';
 import { SheetModal, Button, Badge } from '@/components/ui/Atelier';
 import { formatDateTimeIST } from '@/lib/format';
-import { buildAllSheetTabs, exportWorkbookAsCombinedCsv } from '@/lib/syncEngine';
+import { buildAllSheetTabs, exportWorkbookAsCombinedCsv, isSheetConnected } from '@/lib/syncEngine';
 import { downloadTextFile } from '@/lib/csv';
 
 export const SyncStatusPill: React.FC<{ onOpenDrawer: () => void }> = ({ onOpenDrawer }) => {
   const { state } = useERP();
+  const connected = isSheetConnected(state);
   const pendingCount = state.syncQueue.filter(
     (j) => j.status === 'pending' || j.status === 'failed'
   ).length;
 
   let dotColor = 'bg-sage-text';
   let label = 'Synced';
-  if (state.syncConfig.status === 'syncing') {
+  if (!connected) {
+    dotColor = 'bg-ochre-text';
+    label = 'Not Connected';
+  } else if (state.syncConfig.status === 'syncing') {
     dotColor = 'bg-brass animate-pulse';
     label = 'Syncing…';
   } else if (state.syncConfig.status === 'error') {
@@ -23,9 +27,6 @@ export const SyncStatusPill: React.FC<{ onOpenDrawer: () => void }> = ({ onOpenD
   } else if (pendingCount > 0) {
     dotColor = 'bg-ochre-text';
     label = `${pendingCount} queued`;
-  } else if (state.syncConfig.driverMode === 'demo') {
-    dotColor = 'bg-brass';
-    label = 'CSV Mode';
   }
 
   return (
@@ -48,6 +49,7 @@ export const SyncStatusDrawer: React.FC<{
 }> = ({ open, onClose, onGoToSettings }) => {
   const { state, runFullSync, retryPendingSyncs, pushToast } = useERP();
   const tabs = open ? buildAllSheetTabs(state) : [];
+  const connected = isSheetConnected(state);
   const pendingCount = state.syncQueue.filter(
     (j) => j.status === 'pending' || j.status === 'failed'
   ).length;
@@ -69,38 +71,55 @@ export const SyncStatusDrawer: React.FC<{
       <div className="space-y-4">
         <div className="rounded-[12px] border border-border-warm bg-canvas p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-medium text-navy">
-                {state.syncConfig.driverMode === 'demo'
-                  ? 'Local CSV Export Mode'
+                {!connected
+                  ? 'Google Sheet Not Connected'
                   : state.syncConfig.driverMode === 'apps_script'
                   ? 'Apps Script Webhook'
                   : 'Supabase Edge Function'}
               </span>
-              <Badge tone={pendingCount > 0 ? 'ochre' : 'sage'}>
-                {pendingCount > 0 ? `${pendingCount} pending` : 'Up to date'}
+              <Badge tone={!connected ? 'terracotta' : pendingCount > 0 ? 'ochre' : 'sage'}>
+                {!connected ? 'Disconnected' : pendingCount > 0 ? `${pendingCount} pending` : 'Connected'}
               </Badge>
             </div>
             <p className="text-xs text-slate-muted mt-1">
-              Last synced: {formatDateTimeIST(state.syncConfig.lastSyncedAt)}
+              {connected
+                ? `Last synced: ${formatDateTimeIST(state.syncConfig.lastSyncedAt)}`
+                : 'No live Google Sheet is linked yet. Your data is safely saved in this browser and can be downloaded as CSV.'}
             </p>
-            <p className="text-[11px] text-slate-subtle mt-0.5">
-              {state.syncConfig.lastMessage}
-            </p>
+            {connected && (
+              <p className="text-[11px] text-slate-subtle mt-0.5">
+                {state.syncConfig.lastMessage}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={runFullSync}
-              disabled={state.syncConfig.status === 'syncing'}
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${state.syncConfig.status === 'syncing' ? 'animate-spin' : ''}`}
-              />
-              Full Resync
-            </Button>
-            {pendingCount > 0 && (
+            {connected ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={runFullSync}
+                disabled={state.syncConfig.status === 'syncing'}
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${state.syncConfig.status === 'syncing' ? 'animate-spin' : ''}`}
+                />
+                Full Resync
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onGoToSettings();
+                }}
+              >
+                Connect Sheet →
+              </Button>
+            )}
+            {connected && pendingCount > 0 && (
               <Button variant="brass" size="sm" onClick={retryPendingSyncs}>
                 Retry Now
               </Button>

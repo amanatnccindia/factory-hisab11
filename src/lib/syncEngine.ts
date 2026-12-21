@@ -801,6 +801,16 @@ export function exportWorkbookAsCombinedCsv(state: ERPState): string {
     .join('\n');
 }
 
+export function isSheetConnected(state: ERPState): boolean {
+  if (state.syncConfig.driverMode === 'apps_script') {
+    return Boolean(state.syncConfig.appsScriptUrl && state.syncConfig.appsScriptUrl.trim().startsWith('http'));
+  }
+  if (state.syncConfig.driverMode === 'supabase_edge') {
+    return Boolean(state.syncConfig.sheetIdOrUrl && state.syncConfig.sheetIdOrUrl.trim().length > 5);
+  }
+  return false;
+}
+
 export async function dispatchFullResync(
   state: ERPState
 ): Promise<{ ok: boolean; message: string; syncedAt: string }> {
@@ -808,17 +818,17 @@ export async function dispatchFullResync(
   const syncedAt = new Date().toISOString();
 
   if (state.syncConfig.driverMode === 'demo') {
-    await new Promise((r) => setTimeout(r, 450));
     return {
-      ok: true,
-      message: `Demo sync complete — verified all 9 tabs (${tabs.reduce((s, t) => s + t.rows.length, 0)} rows).`,
+      ok: false,
+      message:
+        'Not connected to any Google Sheet yet. Switch Connection Driver to Apps Script Webhook or Supabase Edge Function in Settings to sync live — or use Download CSV Workbook.',
       syncedAt,
     };
   }
 
   if (state.syncConfig.driverMode === 'apps_script') {
-    if (!state.syncConfig.appsScriptUrl) {
-      return { ok: false, message: 'Please paste your Apps Script Web App URL.', syncedAt };
+    if (!state.syncConfig.appsScriptUrl || !state.syncConfig.appsScriptUrl.trim().startsWith('http')) {
+      return { ok: false, message: 'Please paste your Apps Script Web App URL in Settings before syncing.', syncedAt };
     }
     const res = await fetch(state.syncConfig.appsScriptUrl, {
       method: 'POST',
@@ -835,6 +845,10 @@ export async function dispatchFullResync(
       return { ok: false, message: `Webhook returned HTTP ${res.status}`, syncedAt };
     }
     return { ok: true, message: 'All 9 Google Sheet tabs synced chronologically.', syncedAt };
+  }
+
+  if (!state.syncConfig.sheetIdOrUrl || state.syncConfig.sheetIdOrUrl.trim().length < 6) {
+    return { ok: false, message: 'Please enter your Google Sheet ID or URL in Settings before syncing.', syncedAt };
   }
 
   return {

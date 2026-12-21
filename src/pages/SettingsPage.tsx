@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { APPS_SCRIPT_CODE_GS } from '@/lib/appsScriptSource';
-import { exportWorkbookAsCombinedCsv } from '@/lib/syncEngine';
+import { exportWorkbookAsCombinedCsv, isSheetConnected } from '@/lib/syncEngine';
 import { downloadTextFile } from '@/lib/csv';
 import { formatDateTimeIST } from '@/lib/format';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -97,8 +97,22 @@ export const SettingsPage: React.FC = () => {
                   Automatically maintains 9 accountant-ready tabs sorted by Date &amp; Time — zero duplicate rows on edit.
                 </p>
               </div>
-              <Badge tone={state.syncConfig.status === 'error' ? 'terracotta' : 'sage'}>
-                {state.syncConfig.driverMode === 'demo' ? 'CSV Export' : state.syncConfig.status}
+              <Badge
+                tone={
+                  !isSheetConnected(state)
+                    ? 'terracotta'
+                    : state.syncConfig.status === 'error'
+                    ? 'terracotta'
+                    : state.syncConfig.status === 'connected'
+                    ? 'sage'
+                    : 'ochre'
+                }
+              >
+                {!isSheetConnected(state)
+                  ? 'Not Connected'
+                  : state.syncConfig.status === 'connected'
+                  ? 'Connected'
+                  : state.syncConfig.status}
               </Badge>
             </div>
 
