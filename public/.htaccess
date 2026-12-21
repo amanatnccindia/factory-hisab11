@@ -1,20 +1,29 @@
-# VastraLedger — Hostinger / Apache Agent-Ready & SPA Configuration
+# VastraLedger — Hostinger / Apache Agent-Ready & True-404 SPA Configuration
 
-# Proper MIME types for Markdown & MCP JSON
+ErrorDocument 404 /404.html
+
 AddType text/markdown .md
 AddType application/json .json
 
 <IfModule mod_headers.c>
-  # RFC 8288 Link header advertising agent resources on homepage
+  # RFC 8288 Link header advertising agent resources
   Header always add Link '</llms.txt>; rel="describedby"; type="text/plain"'
   Header always add Link '</index.md>; rel="alternate"; type="text/markdown"'
   Header always add Link '</.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"'
-
-  # Ensure Vary: Accept for content negotiation caches
   Header append Vary Accept
 
   <Files "index.md">
     Header set Content-Type "text/markdown; charset=utf-8"
+  </Files>
+
+  <Files "robots.txt">
+    Header set Content-Type "text/plain; charset=utf-8"
+    Header set Cache-Control "public, max-age=300"
+  </Files>
+
+  <Files "sitemap.xml">
+    Header set Content-Type "application/xml; charset=utf-8"
+    Header set Cache-Control "public, max-age=300"
   </Files>
 </IfModule>
 
@@ -22,16 +31,18 @@ AddType application/json .json
   RewriteEngine On
   RewriteBase /
 
-  # Serve Markdown representation when agent requests Accept: text/markdown
+  # Serve Markdown representation when agent requests Accept: text/markdown on homepage
   RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
   RewriteCond %{REQUEST_URI} ^/?$
   RewriteRule ^$ /index.md [L,T=text/markdown;charset=utf-8]
 
-  # Allow direct access to real files & directories (.well-known, robots.txt, sitemap.xml, llms.txt, *.html, *.md, assets)
+  # Always serve real static files & directories directly (robots.txt, sitemap.xml, llms.txt, .well-known/*, *.html, *.md, assets)
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # SPA fallback for React Router routes
-  RewriteRule ^ /index.html [L]
+  # Route ONLY known React Router SPA paths to index.html
+  RewriteRule ^(projects(/.*)?|tasks|products|store|bills|team|reports|settings)/?$ /index.html [L]
+
+  # All other non-existent URLs fall through and return a REAL HTTP 404 status!
 </IfModule>
