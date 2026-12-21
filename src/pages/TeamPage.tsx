@@ -14,7 +14,7 @@ import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format'
 import { Badge, Button, Card, PageHeader, SheetModal, UnderlineTabs } from '@/components/ui/Atelier';
 
 export const TeamPage: React.FC = () => {
-  const { state, addPieceRateLog, markSalaryPaid, addEmployee, pushToast } = useERP();
+  const { state, addPieceRateLog, markSalaryPaid, addEmployee, deleteEmployee, pushToast } = useERP();
   const {
     accounts,
     createAccount,
@@ -40,6 +40,7 @@ export const TeamPage: React.FC = () => {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [pwdResetId, setPwdResetId] = useState<string | null>(null);
   const [pwdResetVal, setPwdResetVal] = useState('');
+  const [selectedEmpId, setSelectedEmpId] = useState<string | null>(null);
 
   const [personOpen, setPersonOpen] = useState(false);
   const [pName, setPName] = useState('');
@@ -528,22 +529,174 @@ export const TeamPage: React.FC = () => {
       )}
 
       {tab === 'directory' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {state.employees.map((e) => (
-            <Card key={e.id} className="space-y-1.5">
-              <div className="flex justify-between items-start gap-2">
-                <h3 className="font-serif text-base font-medium text-navy">{e.name}</h3>
-                <Badge tone={e.payType === 'Fixed Monthly' ? 'navy' : 'brass'}>{e.payType}</Badge>
-              </div>
-              <p className="text-xs text-slate-muted">{e.role}</p>
-              <p className="text-xs text-slate-subtle tabular-nums">
-                {e.payType === 'Fixed Monthly'
-                  ? `${formatINR(e.monthlySalary, 0)} / month`
-                  : `Default ₹${e.defaultPieceRate} / pc`}
-              </p>
-              <p className="text-[11px] text-slate-subtle pt-1 border-t border-border-warm">{e.phone}</p>
-            </Card>
-          ))}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {state.employees.map((e) => {
+              const linkedAcc = accounts.find(
+                (a) => a.fullName.trim().toLowerCase() === e.name.trim().toLowerCase()
+              );
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => setSelectedEmpId(e.id)}
+                  className="text-left focus:outline-none focus:ring-2 focus:ring-navy/30 rounded-[16px]"
+                >
+                  <Card className="space-y-1.5 hover:border-navy/40 hover:shadow-card-hover transition h-full">
+                    <div className="flex justify-between items-start gap-2">
+                      <h3 className="text-base font-bold text-navy">{e.name}</h3>
+                      <Badge tone={e.payType === 'Fixed Monthly' ? 'navy' : 'brass'}>{e.payType}</Badge>
+                    </div>
+                    <p className="text-xs text-slate-muted">{e.role}</p>
+                    <p className="text-xs text-slate-subtle tabular-nums">
+                      {e.payType === 'Fixed Monthly'
+                        ? `${formatINR(e.monthlySalary, 0)} / month`
+                        : `Default ₹${e.defaultPieceRate} / pc`}
+                    </p>
+                    <div className="flex items-center justify-between pt-2 border-t border-border-warm">
+                      <span className="text-[11px] text-slate-subtle">{e.phone || 'No phone'}</span>
+                      <Badge tone={linkedAcc ? (linkedAcc.approvalStatus === 'approved' ? 'sage' : 'ochre') : 'linen'}>
+                        {linkedAcc ? linkedAcc.approvalStatus : 'No login'}
+                      </Badge>
+                    </div>
+                  </Card>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Clickable Employee Details & Permissions Modal */}
+          {(() => {
+            const emp = state.employees.find((x) => x.id === selectedEmpId);
+            if (!emp) return null;
+            const linkedAcc = accounts.find(
+              (a) => a.fullName.trim().toLowerCase() === emp.name.trim().toLowerCase()
+            );
+            const isOwnerAcc = linkedAcc?.role === 'Owner / Admin';
+            const accPerms = linkedAcc
+              ? isOwnerAcc
+                ? ALL_FEATURE_KEYS
+                : linkedAcc.permissions ?? getDefaultPermissionsForRole(linkedAcc.role)
+              : [];
+
+            return (
+              <SheetModal
+                open={true}
+                onClose={() => setSelectedEmpId(null)}
+                title={`${emp.name} — Details & Permissions`}
+                subtitle={`${emp.role} • ${emp.payType}`}
+                maxWidthClass="md:max-w-xl"
+              >
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="rounded-xl bg-canvas border border-border-warm p-3">
+                      <div className="text-[10px] text-slate-subtle">Phone</div>
+                      <div className="font-semibold text-slate-ink mt-0.5">{emp.phone || '—'}</div>
+                    </div>
+                    <div className="rounded-xl bg-canvas border border-border-warm p-3">
+                      <div className="text-[10px] text-slate-subtle">Pay Type</div>
+                      <div className="font-semibold text-slate-ink mt-0.5">{emp.payType}</div>
+                    </div>
+                    <div className="rounded-xl bg-canvas border border-border-warm p-3">
+                      <div className="text-[10px] text-slate-subtle">Default Rate</div>
+                      <div className="font-semibold text-slate-ink mt-0.5 tabular-nums">
+                        {emp.payType === 'Fixed Monthly'
+                          ? `${formatINR(emp.monthlySalary, 0)}/mo`
+                          : `₹${emp.defaultPieceRate}/pc`}
+                      </div>
+                    </div>
+                  </div>
+
+                  {linkedAcc ? (
+                    <div className="rounded-2xl border border-border-warm bg-canvas p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold text-slate-ink">
+                            Login ID: <span className="text-navy">{linkedAcc.email}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-subtle mt-0.5">
+                            Status: <strong>{linkedAcc.approvalStatus}</strong> · Role: <strong>{linkedAcc.role}</strong>
+                          </div>
+                        </div>
+                        <div className="flex gap-1.5">
+                          {linkedAcc.approvalStatus !== 'approved' && (
+                            <Button variant="primary" size="sm" onClick={() => approveUser(linkedAcc.id)}>
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Authorize Login
+                            </Button>
+                          )}
+                          {!isOwnerAcc && linkedAcc.approvalStatus === 'approved' && (
+                            <Button variant="danger" size="sm" onClick={() => rejectUser(linkedAcc.id)}>
+                              <XCircle className="w-3.5 h-3.5" /> Disable
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {!isOwnerAcc ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {ALL_FEATURES.map((feat) => {
+                            const checked = accPerms.includes(feat.key);
+                            return (
+                              <label
+                                key={feat.key}
+                                className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs cursor-pointer ${
+                                  checked ? 'bg-white border-navy/35 text-slate-ink font-medium' : 'bg-white/50 border-border-warm text-slate-subtle'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleUserPermission(linkedAcc.id, feat.key)}
+                                  className="w-3.5 h-3.5 accent-[#9E2A3B]"
+                                />
+                                <span className="truncate">{feat.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-sage-text font-medium">Owner / Admin has full access to all 18 modules.</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-dashed border-border-strong bg-canvas p-4 text-center space-y-2.5">
+                      <p className="text-xs text-slate-muted">
+                        <strong>{emp.name}</strong> does not have a Login ID yet — so they cannot sign in.
+                      </p>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedEmpId(null);
+                          setTab('approvals');
+                          setNewName(emp.name);
+                          setNewEmail(`${emp.name.toLowerCase().replace(/\s+/g, '.')}@factoryhisab.store`);
+                          setLoginError('');
+                          setLoginModalOpen(true);
+                        }}
+                      >
+                        <UserPlus className="w-3.5 h-3.5" /> Create Login ID for {emp.name}
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end pt-2 border-t border-border-warm">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => {
+                        deleteEmployee(emp.id);
+                        setSelectedEmpId(null);
+                        pushToast({ title: `Removed ${emp.name} from directory`, tone: 'info' });
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Remove Person
+                    </Button>
+                  </div>
+                </div>
+              </SheetModal>
+            );
+          })()}
         </div>
       )}
 

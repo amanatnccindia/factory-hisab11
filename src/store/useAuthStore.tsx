@@ -278,6 +278,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           permissions: Array.isArray(profile?.permissions) ? profile.permissions : undefined,
           createdAt: profile?.created_at || new Date().toISOString(),
         });
+        if (acc.approvalStatus !== 'approved') {
+          await supabase.auth.signOut();
+          return {
+            ok: false,
+            error:
+              acc.approvalStatus === 'rejected'
+                ? 'Your account has been disabled/declined by the Owner.'
+                : 'Your account is waiting for Owner approval. You cannot log in until the Owner authorizes your access in HR → Access & Approvals.',
+          };
+        }
         setCurrentUser(acc);
         return { ok: true };
       }
@@ -285,6 +295,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const found = accounts.find((a) => a.email.toLowerCase() === normalized);
       if (!found || (found.password && found.password !== password)) {
         return { ok: false, error: 'Invalid Login ID or password.' };
+      }
+      if (found.approvalStatus !== 'approved') {
+        return {
+          ok: false,
+          error:
+            found.approvalStatus === 'rejected'
+              ? 'Your account has been disabled/declined by the Owner.'
+              : 'Your account is waiting for Owner approval. You cannot log in until the Owner authorizes your access in HR → Access & Approvals.',
+        };
       }
       setCurrentUser(normalizeAccount(found));
       return { ok: true };
@@ -348,7 +367,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         createdAt: new Date().toISOString(),
       });
       setAccounts((prev) => [newAcc, ...prev]);
-      setCurrentUser(newAcc);
+      // Do NOT log them in until Owner approves!
       return { ok: true, pending: true };
     },
     [accounts]
