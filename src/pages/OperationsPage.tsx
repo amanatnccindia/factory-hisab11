@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Plus, Trash2, Wrench, Truck, ArrowRightLeft } from 'lucide-react';
+import { CheckCircle2, MessageCircle, Plus, Trash2, Wrench, Truck, ArrowRightLeft } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format';
 import type { DispatchRecord, MachineRecord, ManufacturingStageName, SampleRecord, UnitType } from '@/types/erp';
@@ -200,7 +200,17 @@ export const OperationsPage: React.FC = () => {
                         {po.vendorName} • {po.itemName} • {po.qty} {po.unit} @ ₹{po.rate} + Freight ₹{po.freightCost} = <strong>{formatINR(total, 0)}</strong>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `Purchase Order ${po.poNo}\nVendor: ${po.vendorName}\nItem: ${po.itemName}\nQty: ${po.qty} ${po.unit} @ ₹${po.rate}\nFreight: ₹${po.freightCost}\nTotal: ₹${Math.round(total).toLocaleString('en-IN')}\n\nPlease confirm dispatch schedule.`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sage-bg text-sage-text border border-sage-text/15 hover:opacity-90"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp PO
+                      </a>
                       {po.status === 'Open' && (
                         <Button variant="brass" size="sm" onClick={() => convertPoToBill(po.id)}>Convert → Bill</Button>
                       )}
