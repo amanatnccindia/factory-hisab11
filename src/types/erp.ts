@@ -147,6 +147,7 @@ export interface InventoryItem {
   scrapQty: number;
   reorderLevel: number;
   weightedAvgRate: number;
+  useCase?: string;
   notes?: string;
 }
 
@@ -170,12 +171,14 @@ export interface BOMLine {
   qtyPerPiece: number;
   unit: UnitType;
   wastageAllowancePct: number;
+  useCase?: string;
   notes?: string;
 }
 
 export interface ProductDefaultFee {
   id: string;
   operation: string;
+  quotedRatePerPiece?: number;
   ratePerPiece: number;
 }
 
