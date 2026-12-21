@@ -115,33 +115,6 @@ export const NewProjectPage: React.FC = () => {
     if (c?.state) setGstMode(c.state === 'Delhi' ? 'CGST+SGST' : 'IGST');
   };
 
-  const handleFillDemo = () => {
-    setLines([
-      {
-        id: generateId('dl'),
-        productId: 'prod-ts',
-        colorVariant: 'Navy / Brass Piping',
-        sizes: { XS: 0, S: 40, M: 80, L: 80, XL: 40, XXL: 10, Custom: 0 },
-        saleRate: 795,
-        rateIncludesGst: false,
-        gstRatePct: 5,
-        expandedBom: false,
-      },
-      {
-        id: generateId('dl'),
-        productId: 'prod-tsrt',
-        colorVariant: 'Ivory White',
-        sizes: { XS: 0, S: 50, M: 100, L: 100, XL: 50, XXL: 0, Custom: 0 },
-        saleRate: 375,
-        rateIncludesGst: false,
-        gstRatePct: 5,
-        expandedBom: false,
-      },
-    ]);
-    setNotes('Annual corporate sports day bundle — packed size-wise in 5-ply cartons.');
-    pushToast({ title: 'Filled demo multi-product example', tone: 'info' });
-  };
-
   const handleDuplicateLast = () => {
     const last = state.projects[0];
     if (!last) return;
@@ -247,9 +220,6 @@ export const NewProjectPage: React.FC = () => {
         subtitle="Combine Tracksuits, Uniforms, and T-Shirts together inside a single project order."
         actions={
           <>
-            <Button variant="brass" size="sm" onClick={handleFillDemo}>
-              <Sparkles className="w-3.5 h-3.5" /> Fill Demo Example
-            </Button>
             <Button variant="secondary" size="sm" onClick={handleDuplicateLast}>
               <Copy className="w-3.5 h-3.5" /> Duplicate Last
             </Button>

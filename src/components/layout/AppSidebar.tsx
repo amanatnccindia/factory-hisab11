@@ -24,12 +24,13 @@ import {
   X,
 } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
-import { useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
+import { useAuth, hasPermission, type FeatureKey } from '@/store/useAuthStore';
 import { cn } from '@/lib/format';
 
 interface NavSubItem {
   label: string;
   to: string;
+  feature?: FeatureKey;
 }
 
 interface NavItem {
@@ -37,71 +38,53 @@ interface NavItem {
   label: string;
   to: string;
   icon: React.ComponentType<{ className?: string }>;
+  feature: FeatureKey;
   matchPrefixes?: string[];
   children?: NavSubItem[];
 }
 
-const ADMIN_SIDEBAR_ITEMS: NavItem[] = [
-  { num: '01', label: 'Dashboard', to: '/', icon: LayoutDashboard },
+const SIDEBAR_ITEMS: NavItem[] = [
+  { num: '01', label: 'Dashboard', to: '/', icon: LayoutDashboard, feature: 'dashboard' },
   {
     num: '02',
     label: 'Projects & Orders',
     to: '/projects',
     icon: FolderKanban,
+    feature: 'projects',
     matchPrefixes: ['/projects'],
     children: [
-      { label: 'All Projects', to: '/projects' },
-      { label: '+ New Project / PO', to: '/projects/new' },
+      { label: 'All Projects', to: '/projects', feature: 'projects' },
+      { label: '+ New Project / PO', to: '/projects/new', feature: 'projects' },
     ],
   },
-  { num: '03', label: 'Product Dev & BOM', to: '/products', icon: Layers },
-  { num: '03b', label: 'Collections', to: '/collections', icon: FlaskConical },
-  { num: '04', label: 'Sampling Mgmt', to: '/ops?tab=sampling', icon: FlaskConical },
-  {
-    num: '05',
-    label: 'Purchase Orders',
-    to: '/ops?tab=po',
-    icon: ShoppingCart,
-  },
-  {
-    num: '06',
-    label: 'Materials & Store',
-    to: '/store',
-    icon: Ruler,
-  },
+  { num: '03', label: 'Product Dev & BOM', to: '/products', icon: Layers, feature: 'products' },
+  { num: '03b', label: 'Collections', to: '/collections', icon: FlaskConical, feature: 'collections' },
+  { num: '04', label: 'Sampling Mgmt', to: '/ops?tab=sampling', icon: FlaskConical, feature: 'sampling' },
+  { num: '05', label: 'Purchase Orders', to: '/ops?tab=po', icon: ShoppingCart, feature: 'purchase_orders' },
+  { num: '06', label: 'Materials & Store', to: '/store', icon: Ruler, feature: 'store' },
   {
     num: '07',
     label: 'Shop-Floor Ops',
     to: '/cutting',
     icon: Factory,
+    feature: 'shop_floor',
     matchPrefixes: ['/cutting', '/lines', '/quality', '/ops'],
     children: [
-      { label: 'Cutting Room', to: '/cutting' },
-      { label: 'Sewing Lines', to: '/lines' },
-      { label: 'Quality (AQL)', to: '/quality' },
-      { label: 'Racks & Bundles', to: '/ops?tab=racks' },
-      { label: 'Operator Terminal', to: '/ops?tab=terminal' },
-      { label: 'Dept. Handovers', to: '/ops?tab=handovers' },
-      { label: 'Machines Master', to: '/ops?tab=machines' },
+      { label: 'Cutting Room', to: '/cutting', feature: 'cutting' },
+      { label: 'Sewing Lines', to: '/lines', feature: 'lines' },
+      { label: 'Quality (AQL)', to: '/quality', feature: 'quality' },
+      { label: 'Racks & Bundles', to: '/ops?tab=racks', feature: 'shop_floor' },
+      { label: 'Operator Terminal', to: '/ops?tab=terminal', feature: 'shop_floor' },
+      { label: 'Dept. Handovers', to: '/ops?tab=handovers', feature: 'shop_floor' },
+      { label: 'Machines Master', to: '/ops?tab=machines', feature: 'shop_floor' },
     ],
   },
-  { num: '08', label: 'Dispatch & Delivery', to: '/ops?tab=dispatch', icon: Truck },
-  { num: '09', label: 'Tasks & Reminders', to: '/tasks', icon: CheckSquare },
-  { num: '10', label: 'Bills & Vendor Dues', to: '/bills', icon: ReceiptText },
-  { num: '11', label: 'HR, Team & Payroll', to: '/hr', icon: Users, matchPrefixes: ['/hr', '/team'] },
-  {
-    num: '12',
-    label: 'Reports, GST & P&L',
-    to: '/reports',
-    icon: BarChart3,
-  },
-  { num: '13', label: 'Master Data & Sync', to: '/settings', icon: Settings },
-];
-
-const WORKER_SIDEBAR_ITEMS: NavItem[] = [
-  { num: '01', label: 'My Tasks', to: '/tasks', icon: ClipboardCheck },
-  { num: '02', label: 'Products & BOM', to: '/products', icon: Package },
-  { num: '03', label: 'Raw Materials', to: '/store', icon: Database },
+  { num: '08', label: 'Dispatch & Delivery', to: '/ops?tab=dispatch', icon: Truck, feature: 'dispatch' },
+  { num: '09', label: 'Tasks & Reminders', to: '/tasks', icon: CheckSquare, feature: 'tasks' },
+  { num: '10', label: 'Bills & Vendor Dues', to: '/bills', icon: ReceiptText, feature: 'bills' },
+  { num: '11', label: 'HR, Team & Payroll', to: '/hr', icon: Users, feature: 'hr', matchPrefixes: ['/hr', '/team'] },
+  { num: '12', label: 'Reports, GST & P&L', to: '/reports', icon: BarChart3, feature: 'reports' },
+  { num: '13', label: 'Master Data & Sync', to: '/settings', icon: Settings, feature: 'settings' },
 ];
 
 export function getActiveHeaderTitle(pathname: string, search: string): string {
@@ -143,8 +126,17 @@ export const AppSidebar: React.FC<{
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ '02': false, '07': true });
 
-  const canManageAll = isAdminOrAccountant(currentUser?.role);
-  const items = canManageAll ? ADMIN_SIDEBAR_ITEMS : WORKER_SIDEBAR_ITEMS;
+  const canSync = hasPermission(currentUser, 'settings');
+  const items = SIDEBAR_ITEMS.map((item) => {
+    if (item.children) {
+      const visibleChildren = item.children.filter((sub) =>
+        sub.feature ? hasPermission(currentUser, sub.feature) : true
+      );
+      if (visibleChildren.length === 0 && !hasPermission(currentUser, item.feature)) return null;
+      return { ...item, children: visibleChildren, to: visibleChildren[0]?.to || item.to };
+    }
+    return hasPermission(currentUser, item.feature) ? item : null;
+  }).filter(Boolean) as NavItem[];
 
   const initials = (currentUser?.fullName || 'AD')
     .split(' ')
@@ -295,7 +287,7 @@ export const AppSidebar: React.FC<{
           );
         })}
 
-        {canManageAll && (
+        {canSync && (
           <button
             type="button"
             onClick={() => {

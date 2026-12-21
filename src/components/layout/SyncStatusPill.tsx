@@ -25,7 +25,7 @@ export const SyncStatusPill: React.FC<{ onOpenDrawer: () => void }> = ({ onOpenD
     label = `${pendingCount} queued`;
   } else if (state.syncConfig.driverMode === 'demo') {
     dotColor = 'bg-brass';
-    label = 'Demo Mode';
+    label = 'CSV Mode';
   }
 
   return (
@@ -72,7 +72,7 @@ export const SyncStatusDrawer: React.FC<{
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-navy">
                 {state.syncConfig.driverMode === 'demo'
-                  ? 'Demo Preview Mode'
+                  ? 'Local CSV Export Mode'
                   : state.syncConfig.driverMode === 'apps_script'
                   ? 'Apps Script Webhook'
                   : 'Supabase Edge Function'}

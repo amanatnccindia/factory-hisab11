@@ -1,16 +1,45 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Plus, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, KeyRound, Plus, ShieldCheck, Trash2, UserPlus, XCircle } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
-import { useAuth, type UserRole } from '@/store/useAuthStore';
+import {
+  ALL_FEATURE_KEYS,
+  ALL_FEATURES,
+  getDefaultPermissionsForRole,
+  useAuth,
+  type FeatureKey,
+  type UserRole,
+} from '@/store/useAuthStore';
 import { getSalaryGross, getSalaryNetPayable } from '@/lib/calculations';
 import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format';
 import { Badge, Button, Card, PageHeader, SheetModal, UnderlineTabs } from '@/components/ui/Atelier';
 
 export const TeamPage: React.FC = () => {
-  const { state, addPieceRateLog, markSalaryPaid, addEmployee } = useERP();
-  const { accounts, approveUser, rejectUser, updateUserRole } = useAuth();
+  const { state, addPieceRateLog, markSalaryPaid, addEmployee, pushToast } = useERP();
+  const {
+    accounts,
+    createAccount,
+    approveUser,
+    rejectUser,
+    updateUserRole,
+    toggleUserPermission,
+    setUserPermissions,
+    resetUserPassword,
+    deleteAccount,
+  } = useAuth();
   const [tab, setTab] = useState('approvals');
   const pendingApprovals = accounts.filter((a) => a.approvalStatus === 'pending').length;
+
+  // Create Login ID + Permissions state
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState<UserRole>('Accountant');
+  const [newPerms, setNewPerms] = useState<FeatureKey[]>(getDefaultPermissionsForRole('Accountant'));
+  const [loginError, setLoginError] = useState('');
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [pwdResetId, setPwdResetId] = useState<string | null>(null);
+  const [pwdResetVal, setPwdResetVal] = useState('');
 
   const [personOpen, setPersonOpen] = useState(false);
   const [pName, setPName] = useState('');
@@ -77,74 +106,343 @@ export const TeamPage: React.FC = () => {
 
       {tab === 'approvals' && (
         <div className="space-y-4">
-          <Card className="space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-navy shrink-0" />
-              <div>
-                <h2 className="text-base font-bold text-navy">User Access &amp; Signup Approvals</h2>
-                <p className="text-xs text-slate-muted">
-                  Approve or reject new staff who signed up at <code>/signup</code>. Pending users cannot view factory data until approved.
-                </p>
+          <Card className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-5 h-5 text-navy shrink-0" />
+                <div>
+                  <h2 className="text-base font-bold text-slate-ink">Login IDs &amp; Feature Access Control</h2>
+                  <p className="text-xs text-slate-muted">
+                    Create Login IDs for owners, accountants &amp; workers. Click checkboxes to choose exactly which features each person can access.
+                  </p>
+                </div>
               </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setLoginError('');
+                  setNewRole('Accountant');
+                  setNewPerms(getDefaultPermissionsForRole('Accountant'));
+                  setLoginModalOpen(true);
+                }}
+              >
+                <UserPlus className="w-3.5 h-3.5" /> Create Login ID
+              </Button>
             </div>
 
             <div className="divide-y divide-border-warm">
-              {accounts.map((acc) => (
-                <div key={acc.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-navy">{acc.fullName}</span>
-                      <Badge
-                        tone={
-                          acc.approvalStatus === 'approved'
-                            ? 'sage'
-                            : acc.approvalStatus === 'rejected'
-                            ? 'terracotta'
-                            : 'ochre'
-                        }
-                      >
-                        {acc.approvalStatus}
-                      </Badge>
+              {accounts.map((acc) => {
+                const isOwner = acc.role === 'Owner / Admin';
+                const perms = isOwner ? ALL_FEATURE_KEYS : acc.permissions ?? getDefaultPermissionsForRole(acc.role);
+                const isOpen = expandedUserId === acc.id;
+
+                return (
+                  <div key={acc.id} className="py-3.5 space-y-3">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-bold text-slate-ink">{acc.fullName}</span>
+                          <Badge
+                            tone={
+                              acc.approvalStatus === 'approved'
+                                ? 'sage'
+                                : acc.approvalStatus === 'rejected'
+                                ? 'terracotta'
+                                : 'ochre'
+                            }
+                          >
+                            {acc.approvalStatus}
+                          </Badge>
+                          <Badge tone={isOwner ? 'navy' : 'linen'}>
+                            {isOwner ? 'Full Owner Access' : `${perms.length} / ${ALL_FEATURE_KEYS.length} features`}
+                          </Badge>
+                        </div>
+                        <div className="text-xs text-slate-subtle mt-0.5">Login ID: <strong>{acc.email}</strong></div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          className="atelier-input w-auto min-h-[36px] text-xs py-1"
+                          value={acc.role}
+                          onChange={(e) => updateUserRole(acc.id, e.target.value as UserRole)}
+                        >
+                          {[
+                            'Owner / Admin',
+                            'Accountant',
+                            'Designer',
+                            'Sourcing Executive',
+                            'Transporter',
+                            'Cutting Master',
+                            'Embroidery Guy',
+                            'Tailor (Stitching)',
+                            'Finishing Worker',
+                            'Packing Worker',
+                            'Storekeeper',
+                          ].map((r) => (
+                            <option key={r} value={r}>{r}</option>
+                          ))}
+                        </select>
+
+                        {!isOwner && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setExpandedUserId(isOpen ? null : acc.id)}
+                          >
+                            {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                            Permissions
+                          </Button>
+                        )}
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setPwdResetId(pwdResetId === acc.id ? null : acc.id);
+                            setPwdResetVal('');
+                          }}
+                          title="Reset password"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" /> Password
+                        </Button>
+
+                        {acc.approvalStatus !== 'approved' && (
+                          <Button variant="primary" size="sm" onClick={() => approveUser(acc.id)}>
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                          </Button>
+                        )}
+                        {!isOwner && acc.approvalStatus !== 'rejected' && (
+                          <Button variant="danger" size="sm" onClick={() => rejectUser(acc.id)}>
+                            <XCircle className="w-3.5 h-3.5" /> Disable
+                          </Button>
+                        )}
+                        {!isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = deleteAccount(acc.id);
+                              if (!res.ok) pushToast({ title: res.error || 'Could not delete', tone: 'error' });
+                              else pushToast({ title: `Deleted login ${acc.email}`, tone: 'info' });
+                            }}
+                            className="p-2 rounded-lg text-slate-subtle hover:text-terracotta-text hover:bg-terracotta-bg"
+                            title="Delete login ID"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-muted mt-0.5">{acc.email}</div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      className="atelier-input w-auto min-h-[36px] text-xs py-1"
-                      value={acc.role}
-                      onChange={(e) => updateUserRole(acc.id, e.target.value as UserRole)}
-                    >
-                      {[
-                        'Owner / Admin',
-                        'Accountant',
-                        'Designer',
-                        'Sourcing Executive',
-                        'Transporter',
-                        'Cutting Master',
-                        'Embroidery Guy',
-                        'Tailor (Stitching)',
-                        'Finishing Worker',
-                        'Packing Worker',
-                        'Storekeeper',
-                      ].map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                    {acc.approvalStatus !== 'approved' && (
-                      <Button variant="primary" size="sm" onClick={() => approveUser(acc.id)}>
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                      </Button>
+
+                    {/* Inline Password Reset */}
+                    {pwdResetId === acc.id && (
+                      <div className="rounded-xl border border-border-warm bg-canvas p-3 flex flex-wrap items-center gap-2">
+                        <input
+                          type="password"
+                          className="atelier-input max-w-xs min-h-[38px]"
+                          placeholder="New password (min 4 chars)"
+                          value={pwdResetVal}
+                          onChange={(e) => setPwdResetVal(e.target.value)}
+                        />
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            if (pwdResetVal.length < 4) {
+                              pushToast({ title: 'Password must be at least 4 characters', tone: 'warning' });
+                              return;
+                            }
+                            resetUserPassword(acc.id, pwdResetVal);
+                            setPwdResetId(null);
+                            setPwdResetVal('');
+                            pushToast({ title: `Password updated for ${acc.fullName}`, tone: 'success' });
+                          }}
+                        >
+                          Save Password
+                        </Button>
+                      </div>
                     )}
-                    {acc.role !== 'Owner / Admin' && acc.approvalStatus !== 'rejected' && (
-                      <Button variant="danger" size="sm" onClick={() => rejectUser(acc.id)}>
-                        <XCircle className="w-3.5 h-3.5" /> Reject
-                      </Button>
+
+                    {/* Clickable Feature Access Matrix */}
+                    {!isOwner && isOpen && (
+                      <div className="rounded-2xl border border-border-warm bg-canvas p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-ink">
+                            Click checkboxes to allow/block features for {acc.fullName}:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setUserPermissions(acc.id, [...ALL_FEATURE_KEYS])}
+                            >
+                              Allow All
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setUserPermissions(acc.id, ['tasks', 'products', 'store'])}
+                            >
+                              Worker Minimal
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setUserPermissions(acc.id, [])}
+                            >
+                              Clear All
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {ALL_FEATURES.map((feat) => {
+                            const checked = perms.includes(feat.key);
+                            return (
+                              <label
+                                key={feat.key}
+                                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs cursor-pointer transition select-none ${
+                                  checked
+                                    ? 'bg-white border-navy/40 text-slate-ink font-medium shadow-sm'
+                                    : 'bg-white/50 border-border-warm text-slate-subtle'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleUserPermission(acc.id, feat.key)}
+                                  className="w-4 h-4 accent-[#9E2A3B]"
+                                />
+                                <span className="truncate flex-1">{feat.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
                     )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
+
+          {/* Create Login ID Modal */}
+          <SheetModal open={loginModalOpen} onClose={() => setLoginModalOpen(false)} title="Create Login ID & Feature Access" maxWidthClass="md:max-w-xl">
+            <div className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="atelier-label">Full Name</label>
+                  <input className="atelier-input" placeholder="e.g. Rajesh Sharma" value={newName} onChange={(e) => setNewName(e.target.value)} />
+                </div>
+                <div>
+                  <label className="atelier-label">Role</label>
+                  <select
+                    className="atelier-input"
+                    value={newRole}
+                    onChange={(e) => {
+                      const r = e.target.value as UserRole;
+                      setNewRole(r);
+                      setNewPerms(getDefaultPermissionsForRole(r));
+                    }}
+                  >
+                    {[
+                      'Owner / Admin',
+                      'Accountant',
+                      'Designer',
+                      'Sourcing Executive',
+                      'Transporter',
+                      'Cutting Master',
+                      'Embroidery Guy',
+                      'Tailor (Stitching)',
+                      'Finishing Worker',
+                      'Packing Worker',
+                      'Storekeeper',
+                    ].map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="atelier-label">Login ID / Email</label>
+                  <input className="atelier-input" placeholder="rajesh@factoryhisab.store" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
+                </div>
+                <div>
+                  <label className="atelier-label">Password</label>
+                  <input type="password" className="atelier-input" placeholder="Min 4 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                </div>
+              </div>
+
+              {newRole !== 'Owner / Admin' && (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <label className="atelier-label mb-0">Allowed Features ({newPerms.length})</label>
+                    <div className="flex gap-2 text-[11px]">
+                      <button type="button" className="text-navy font-semibold hover:underline" onClick={() => setNewPerms([...ALL_FEATURE_KEYS])}>Select All</button>
+                      <button type="button" className="text-slate-subtle hover:underline" onClick={() => setNewPerms([])}>Clear</button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1">
+                    {ALL_FEATURES.map((feat) => {
+                      const checked = newPerms.includes(feat.key);
+                      return (
+                        <label
+                          key={feat.key}
+                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                            checked ? 'bg-navy-soft/50 border-navy/30 text-slate-ink font-medium' : 'bg-white border-border-warm text-slate-subtle'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setNewPerms((prev) =>
+                                prev.includes(feat.key) ? prev.filter((k) => k !== feat.key) : [...prev, feat.key]
+                              )
+                            }
+                            className="w-3.5 h-3.5 accent-[#9E2A3B]"
+                          />
+                          <span className="truncate">{feat.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {loginError && (
+                <div className="rounded-lg border border-terracotta-border bg-terracotta-bg px-3 py-2 text-xs text-terracotta-text">
+                  {loginError}
+                </div>
+              )}
+
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={() => {
+                  const res = createAccount({
+                    fullName: newName,
+                    email: newEmail,
+                    password: newPassword,
+                    role: newRole,
+                    permissions: newPerms,
+                  });
+                  if (!res.ok) {
+                    setLoginError(res.error || 'Could not create login');
+                    return;
+                  }
+                  setNewName('');
+                  setNewEmail('');
+                  setNewPassword('');
+                  setLoginModalOpen(false);
+                  pushToast({ title: `Login ID created for ${newName}`, tone: 'success' });
+                }}
+              >
+                <UserPlus className="w-4 h-4" /> Create &amp; Approve Login ID
+              </Button>
+            </div>
+          </SheetModal>
         </div>
       )}
 

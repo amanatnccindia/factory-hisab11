@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lock, LogIn, ShieldCheck } from 'lucide-react';
+import { Lock, LogIn } from 'lucide-react';
 import { useAuth } from '@/store/useAuthStore';
 import { useERP } from '@/store/useERPStore';
-import { Badge, Button, Card } from '@/components/ui/Atelier';
+import { Button, Card } from '@/components/ui/Atelier';
 
 export const LoginPage: React.FC = () => {
-  const { signIn, enterAsLocalOwner, isCloudMode } = useAuth();
+  const { signIn } = useAuth();
   const { state } = useERP();
   const navigate = useNavigate();
 
@@ -41,27 +41,22 @@ export const LoginPage: React.FC = () => {
           <div className="w-12 h-12 rounded-[14px] bg-navy text-white font-bold text-xl flex items-center justify-center mx-auto shadow-md">
             {state.settings.brandName.charAt(0).toUpperCase()}
           </div>
-          <h1 className="text-2xl font-bold text-navy">{state.settings.brandName}</h1>
+          <h1 className="text-2xl font-bold text-slate-ink">{state.settings.brandName}</h1>
           <p className="text-xs text-slate-muted">
-            Sign in to access orders, cloth store, HR &amp; factory accounts.
+            Sign in with your Login ID and password to access your assigned factory modules.
           </p>
-          <div className="pt-1">
-            <Badge tone={isCloudMode ? 'sage' : 'navy'}>
-              {isCloudMode ? 'Supabase Cloud Auth Active' : 'Local Mode Ready'}
-            </Badge>
-          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="atelier-label">Email Address</label>
+            <label className="atelier-label">Login ID / Email</label>
             <input
-              type="email"
+              type="text"
               className="atelier-input"
-              placeholder="admin@factoryhisab.store"
+              placeholder="name@factoryhisab.store"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
+              autoComplete="username"
             />
           </div>
           <div>
@@ -88,28 +83,8 @@ export const LoginPage: React.FC = () => {
           </Button>
         </form>
 
-        {!isCloudMode && (
-          <div className="pt-3 border-t border-border-warm space-y-2">
-            <Button
-              type="button"
-              variant="brass"
-              className="w-full"
-              onClick={() => {
-                enterAsLocalOwner();
-                navigate('/');
-              }}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Continue as Owner (Admin)
-            </Button>
-            <p className="text-[11px] text-slate-subtle text-center">
-              Default local login: <strong>admin@factoryhisab.store</strong> / <strong>admin</strong>
-            </p>
-          </div>
-        )}
-
         <div className="text-center text-xs text-slate-muted pt-1">
-          New staff, tailor, designer, or accountant?{' '}
+          Need an account?{' '}
           <Link to="/signup" className="font-semibold text-navy hover:underline">
             Request Access (Sign Up)
           </Link>
@@ -117,7 +92,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-subtle">
           <Lock className="w-3 h-3" />
-          New signups require Owner approval in <strong>HR → Access &amp; Approvals</strong>.
+          Access &amp; feature permissions are managed by the Owner in <strong>HR → Access &amp; Permissions</strong>.
         </div>
       </Card>
     </div>

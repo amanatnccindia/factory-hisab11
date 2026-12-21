@@ -20,7 +20,6 @@ export const SettingsPage: React.FC = () => {
     updateSettings,
     updateSyncConfig,
     runFullSync,
-    resetDemoData,
     clearAllData,
     pushToast,
   } = useERP();
@@ -73,7 +72,7 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-5">
       <PageHeader
         title="Settings"
-        subtitle="Company branding, wastage thresholds, live Google Sheets Sync, and demo data controls."
+        subtitle="Company branding, wastage thresholds, live Google Sheets Sync, and backup controls."
       />
 
       <UnderlineTabs
@@ -99,7 +98,7 @@ export const SettingsPage: React.FC = () => {
                 </p>
               </div>
               <Badge tone={state.syncConfig.status === 'error' ? 'terracotta' : 'sage'}>
-                {state.syncConfig.driverMode === 'demo' ? 'Demo Preview' : state.syncConfig.status}
+                {state.syncConfig.driverMode === 'demo' ? 'CSV Export' : state.syncConfig.status}
               </Badge>
             </div>
 
@@ -115,7 +114,7 @@ export const SettingsPage: React.FC = () => {
                     })
                   }
                 >
-                  <option value="demo">Demo Preview / CSV Bundle (No Keys Needed)</option>
+                  <option value="demo">CSV Export Bundle (No Google Keys Yet)</option>
                   <option value="apps_script">Apps Script Web App Webhook (Zero-GCP)</option>
                   <option value="supabase_edge">Supabase Edge Function + Google Sheets API v4</option>
                 </select>
@@ -283,24 +282,21 @@ export const SettingsPage: React.FC = () => {
             <p className="text-sm text-slate-muted">
               {isSupabaseConfigured
                 ? 'Supabase environment keys detected — ready for live Cloud Sync with RLS.'
-                : 'No Supabase .env keys detected — running smoothly in Local Demo Mode with full browser persistence.'}
+                : 'Running with persistent local storage. Connect Supabase keys in .env to enable multi-device cloud sync.'}
             </p>
-            <Badge tone={isSupabaseConfigured ? 'sage' : 'brass'}>
-              {isSupabaseConfigured ? 'Cloud Ready' : 'Local Demo Mode'}
+            <Badge tone={isSupabaseConfigured ? 'sage' : 'navy'}>
+              {isSupabaseConfigured ? 'Cloud Sync Active' : 'Local Storage'}
             </Badge>
           </Card>
 
           <Card className="space-y-3">
             <h2 className="font-serif text-lg font-medium text-navy">Backup &amp; Reset</h2>
             <p className="text-xs text-slate-muted">
-              Export all orders, store items, bills, payroll, and settings as JSON, or restore sample factory data.
+              Export all orders, store items, bills, payroll, and settings as JSON, or clear everything to start fresh.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={handleExportJsonBackup}>
                 <Download className="w-3.5 h-3.5" /> Export JSON Backup
-              </Button>
-              <Button variant="brass" size="sm" onClick={resetDemoData}>
-                Load Demo Sample Data
               </Button>
               <Button variant="danger" size="sm" onClick={clearAllData}>
                 <RotateCcw className="w-3.5 h-3.5" /> Clear Everything to Zero
