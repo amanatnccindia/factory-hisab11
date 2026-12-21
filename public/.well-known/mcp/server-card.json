@@ -1,0 +1,41 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/server-card.json",
+  "name": "vastraledger-factory-erp",
+  "title": "VastraLedger — Textile & Garment Factory ERP",
+  "version": "1.0.0",
+  "description": "Textile and finished garment factory ERP providing order management, cloth code inventory, 9-stage production tracking, WhatsApp task reminders, P&L costing, and chronological Google Sheets sync.",
+  "url": "https://adored-violet-gaur-45.hostingersite.com/",
+  "endpoint": "https://adored-violet-gaur-45.hostingersite.com/.well-known/mcp/server-card.json",
+  "transport": "webmcp",
+  "capabilities": {
+    "tools": true,
+    "resources": true,
+    "prompts": false
+  },
+  "resources": [
+    {
+      "name": "llms-txt",
+      "uri": "https://adored-violet-gaur-45.hostingersite.com/llms.txt",
+      "mimeType": "text/plain"
+    },
+    {
+      "name": "markdown-home",
+      "uri": "https://adored-violet-gaur-45.hostingersite.com/index.md",
+      "mimeType": "text/markdown"
+    }
+  ],
+  "tools": [
+    {
+      "name": "get_factory_capabilities",
+      "description": "Return a summary of VastraLedger ERP modules and routes."
+    },
+    {
+      "name": "get_contact_info",
+      "description": "Return machine-readable contact details and legal page links for VastraLedger."
+    }
+  ],
+  "contact": {
+    "email": "support@vastraledger.in",
+    "url": "https://adored-violet-gaur-45.hostingersite.com/contact.html"
+  }
+}

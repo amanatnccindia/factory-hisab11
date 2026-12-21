@@ -1,0 +1,37 @@
+# VastraLedger — Hostinger / Apache Agent-Ready & SPA Configuration
+
+# Proper MIME types for Markdown & MCP JSON
+AddType text/markdown .md
+AddType application/json .json
+
+<IfModule mod_headers.c>
+  # RFC 8288 Link header advertising agent resources on homepage
+  Header always add Link '</llms.txt>; rel="describedby"; type="text/plain"'
+  Header always add Link '</index.md>; rel="alternate"; type="text/markdown"'
+  Header always add Link '</.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"'
+
+  # Ensure Vary: Accept for content negotiation caches
+  Header append Vary Accept
+
+  <Files "index.md">
+    Header set Content-Type "text/markdown; charset=utf-8"
+  </Files>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Serve Markdown representation when agent requests Accept: text/markdown
+  RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+  RewriteCond %{REQUEST_URI} ^/?$
+  RewriteRule ^$ /index.md [L,T=text/markdown;charset=utf-8]
+
+  # Allow direct access to real files & directories (.well-known, robots.txt, sitemap.xml, llms.txt, *.html, *.md, assets)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # SPA fallback for React Router routes
+  RewriteRule ^ /index.html [L]
+</IfModule>
