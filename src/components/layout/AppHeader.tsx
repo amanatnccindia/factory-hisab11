@@ -1,7 +1,8 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Moon, Plus, Search, Settings, Sparkles, Sun } from 'lucide-react';
+import { LogOut, Moon, Plus, Search, Settings, Sparkles, Sun } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
+import { useAuth } from '@/store/useAuthStore';
 import { SyncStatusPill } from '@/components/layout/SyncStatusPill';
 import { cn } from '@/lib/format';
 
@@ -12,7 +13,7 @@ const NAV_ITEMS = [
   { to: '/products', label: 'Products' },
   { to: '/store', label: 'Store' },
   { to: '/bills', label: 'Bills' },
-  { to: '/team', label: 'Team' },
+  { to: '/hr', label: 'HR' },
   { to: '/reports', label: 'Reports' },
 ];
 
@@ -22,6 +23,7 @@ export const AppHeader: React.FC<{
   onOpenAssistant: () => void;
 }> = ({ onOpenSearch, onOpenSync, onOpenAssistant }) => {
   const { state, updateSettings } = useERP();
+  const { currentUser, signOut } = useAuth();
   const navigate = useNavigate();
   const isDark = state.settings.theme === 'dark';
 
@@ -120,6 +122,21 @@ export const AppHeader: React.FC<{
           >
             <Settings className="w-4 h-4" />
           </button>
+
+          {currentUser && (
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                navigate('/login');
+              }}
+              className="hidden sm:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-terracotta-text hover:border-terracotta-border transition"
+              aria-label="Sign Out"
+              title={`Sign out (${currentUser.fullName})`}
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
 
           <button
             type="button"

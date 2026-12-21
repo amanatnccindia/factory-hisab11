@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { CheckCircle2, Plus, ShieldCheck, XCircle } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
+import { useAuth, type UserRole } from '@/store/useAuthStore';
 import { getSalaryGross, getSalaryNetPayable } from '@/lib/calculations';
 import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format';
 import { Badge, Button, Card, PageHeader, SheetModal, UnderlineTabs } from '@/components/ui/Atelier';
 
 export const TeamPage: React.FC = () => {
   const { state, addPieceRateLog, markSalaryPaid, addEmployee } = useERP();
-  const [tab, setTab] = useState('directory');
+  const { accounts, approveUser, rejectUser, updateUserRole } = useAuth();
+  const [tab, setTab] = useState('approvals');
+  const pendingApprovals = accounts.filter((a) => a.approvalStatus === 'pending').length;
 
   const [personOpen, setPersonOpen] = useState(false);
   const [pName, setPName] = useState('');
@@ -47,8 +50,8 @@ export const TeamPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Staff & Salaries"
-        subtitle="Fixed monthly payroll and piece-rate karigar logs that feed directly into project P&L."
+        title="HR, Staff & Salaries"
+        subtitle="Approve staff signups, assign roles, manage monthly payroll, and log piece-rate karigar wages."
         actions={
           <>
             <Button variant="secondary" onClick={() => setPersonOpen(true)}>
@@ -65,11 +68,85 @@ export const TeamPage: React.FC = () => {
         activeId={tab}
         onChange={setTab}
         tabs={[
+          { id: 'approvals', label: 'Access & Approvals', count: pendingApprovals || accounts.length },
           { id: 'payroll', label: 'Monthly Payroll', count: state.salaryRuns.length },
           { id: 'karigar', label: 'Piece-Rate Karigar Log', count: state.pieceRateLogs.length },
           { id: 'directory', label: 'Worker Directory', count: state.employees.length },
         ]}
       />
+
+      {tab === 'approvals' && (
+        <div className="space-y-4">
+          <Card className="space-y-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-navy shrink-0" />
+              <div>
+                <h2 className="text-base font-bold text-navy">User Access &amp; Signup Approvals</h2>
+                <p className="text-xs text-slate-muted">
+                  Approve or reject new staff who signed up at <code>/signup</code>. Pending users cannot view factory data until approved.
+                </p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-border-warm">
+              {accounts.map((acc) => (
+                <div key={acc.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold text-navy">{acc.fullName}</span>
+                      <Badge
+                        tone={
+                          acc.approvalStatus === 'approved'
+                            ? 'sage'
+                            : acc.approvalStatus === 'rejected'
+                            ? 'terracotta'
+                            : 'ochre'
+                        }
+                      >
+                        {acc.approvalStatus}
+                      </Badge>
+                    </div>
+                    <div className="text-xs text-slate-muted mt-0.5">{acc.email}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      className="atelier-input w-auto min-h-[36px] text-xs py-1"
+                      value={acc.role}
+                      onChange={(e) => updateUserRole(acc.id, e.target.value as UserRole)}
+                    >
+                      {[
+                        'Owner / Admin',
+                        'Accountant',
+                        'Designer',
+                        'Sourcing Executive',
+                        'Transporter',
+                        'Cutting Master',
+                        'Embroidery Guy',
+                        'Tailor (Stitching)',
+                        'Finishing Worker',
+                        'Packing Worker',
+                        'Storekeeper',
+                      ].map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                    {acc.approvalStatus !== 'approved' && (
+                      <Button variant="primary" size="sm" onClick={() => approveUser(acc.id)}>
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </Button>
+                    )}
+                    {acc.role !== 'Owner / Admin' && acc.approvalStatus !== 'rejected' && (
+                      <Button variant="danger" size="sm" onClick={() => rejectUser(acc.id)}>
+                        <XCircle className="w-3.5 h-3.5" /> Reject
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
 
       {tab === 'payroll' && (
         <div className="space-y-3">
