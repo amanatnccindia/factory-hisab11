@@ -23,6 +23,12 @@ import { BillsPage } from '@/pages/BillsPage';
 import { TeamPage } from '@/pages/TeamPage';
 import { TasksPage } from '@/pages/TasksPage';
 import { OperationsPage } from '@/pages/OperationsPage';
+import {
+  CollectionsPage,
+  CuttingRoomPage,
+  QualityAqlPage,
+  SewingLinesPage,
+} from '@/pages/FloorStudioPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -124,6 +130,10 @@ const AppShell: React.FC = () => {
             <Route path="/projects/new" element={<NewProjectPage />} />
             <Route path="/projects/:id" element={<ProjectDetailPage />} />
             <Route path="/ops" element={<OperationsPage />} />
+            <Route path="/collections" element={<CollectionsPage />} />
+            <Route path="/cutting" element={<CuttingRoomPage />} />
+            <Route path="/lines" element={<SewingLinesPage />} />
+            <Route path="/quality" element={<QualityAqlPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/store" element={<StorePage />} />

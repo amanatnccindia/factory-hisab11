@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type {
+  AqlInspectionRecord,
   Bill,
   Client,
+  CollectionRecord,
+  CutPlanRecord,
   DispatchRecord,
   Employee,
   ERPState,
@@ -23,6 +26,7 @@ import type {
   RackRecord,
   SalaryRun,
   SampleRecord,
+  SewingLineRecord,
   SheetSyncConfig,
   StockMovement,
   SyncTabName,
@@ -111,6 +115,18 @@ interface ERPContextValue {
   addMachine: (m: Omit<MachineRecord, 'id'>) => void;
   updateMachineStatus: (id: string, status: MachineRecord['status'], addRepairCost?: number) => void;
   deleteMachine: (id: string) => void;
+  // FlowSense-style Modules: AQL Quality, Cutting Room, Sewing Lines, Collections
+  addAqlInspection: (rec: Omit<AqlInspectionRecord, 'id'>) => void;
+  deleteAqlInspection: (id: string) => void;
+  addCutPlan: (rec: Omit<CutPlanRecord, 'id'>) => void;
+  updateCutPlanStatus: (id: string, status: CutPlanRecord['status'], actualPcs?: number) => void;
+  deleteCutPlan: (id: string) => void;
+  addSewingLine: (rec: Omit<SewingLineRecord, 'id'>) => void;
+  updateSewingLine: (id: string, patch: Partial<SewingLineRecord>) => void;
+  deleteSewingLine: (id: string) => void;
+  addCollection: (rec: Omit<CollectionRecord, 'id'>) => void;
+  updateCollection: (id: string, patch: Partial<CollectionRecord>) => void;
+  deleteCollection: (id: string) => void;
   getNextProjectCode: () => string;
 }
 
@@ -925,6 +941,75 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({ ...prev, machines: (prev.machines || []).filter((m) => m.id !== id) }));
   }, []);
 
+  // FlowSense-style Modules: AQL Quality, Cutting Room, Sewing Lines, Collections
+  const addAqlInspection = useCallback((rec: Omit<AqlInspectionRecord, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      aqlInspections: [{ ...rec, id: generateId('aql') }, ...(prev.aqlInspections || [])],
+    }));
+    pushToast({ title: `AQL ${rec.inspectionNo} logged (${rec.result})`, tone: rec.result === 'Fail' ? 'warning' : 'success' });
+  }, [pushToast]);
+  const deleteAqlInspection = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, aqlInspections: (prev.aqlInspections || []).filter((x) => x.id !== id) }));
+  }, []);
+
+  const addCutPlan = useCallback((rec: Omit<CutPlanRecord, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      cutPlans: [{ ...rec, id: generateId('cut') }, ...(prev.cutPlans || [])],
+    }));
+    pushToast({ title: `Cut Plan ${rec.planCode} added`, tone: 'success' });
+  }, [pushToast]);
+  const updateCutPlanStatus = useCallback((id: string, status: CutPlanRecord['status'], actualPcs?: number) => {
+    setState((prev) => ({
+      ...prev,
+      cutPlans: (prev.cutPlans || []).map((c) => {
+        if (c.id !== id) return c;
+        const pcs = actualPcs !== undefined ? actualPcs : c.actualPcs;
+        const eff = c.plannedPcs > 0 ? Math.min(100, Math.round((pcs / c.plannedPcs) * 100)) : 0;
+        return { ...c, status, actualPcs: pcs, efficiencyPct: status === 'Completed' && pcs === 0 ? 100 : eff };
+      }),
+    }));
+    pushToast({ title: `Cut Plan updated to ${status}`, tone: 'success' });
+  }, [pushToast]);
+  const deleteCutPlan = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, cutPlans: (prev.cutPlans || []).filter((x) => x.id !== id) }));
+  }, []);
+
+  const addSewingLine = useCallback((rec: Omit<SewingLineRecord, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      sewingLines: [...(prev.sewingLines || []), { ...rec, id: generateId('line') }],
+    }));
+    pushToast({ title: `${rec.lineName} added`, tone: 'success' });
+  }, [pushToast]);
+  const updateSewingLine = useCallback((id: string, patch: Partial<SewingLineRecord>) => {
+    setState((prev) => ({
+      ...prev,
+      sewingLines: (prev.sewingLines || []).map((l) => (l.id === id ? { ...l, ...patch } : l)),
+    }));
+  }, []);
+  const deleteSewingLine = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, sewingLines: (prev.sewingLines || []).filter((x) => x.id !== id) }));
+  }, []);
+
+  const addCollection = useCallback((rec: Omit<CollectionRecord, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      collections: [{ ...rec, id: generateId('col') }, ...(prev.collections || [])],
+    }));
+    pushToast({ title: `Collection ${rec.name} added`, tone: 'success' });
+  }, [pushToast]);
+  const updateCollection = useCallback((id: string, patch: Partial<CollectionRecord>) => {
+    setState((prev) => ({
+      ...prev,
+      collections: (prev.collections || []).map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    }));
+  }, []);
+  const deleteCollection = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, collections: (prev.collections || []).filter((x) => x.id !== id) }));
+  }, []);
+
   return (
     <ERPContext.Provider
       value={{
@@ -985,6 +1070,17 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addMachine,
         updateMachineStatus,
         deleteMachine,
+        addAqlInspection,
+        deleteAqlInspection,
+        addCutPlan,
+        updateCutPlanStatus,
+        deleteCutPlan,
+        addSewingLine,
+        updateSewingLine,
+        deleteSewingLine,
+        addCollection,
+        updateCollection,
+        deleteCollection,
         getNextProjectCode,
       }}
     >

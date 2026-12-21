@@ -265,11 +265,11 @@ export const HomePage: React.FC = () => {
       : 100;
 
   const topSteps = [
-    { label: 'Customer order', value: `${filteredProjects.length}`, unit: 'orders', icon: ClipboardList, bg: '#FEF2F2', color: '#B91C1C', to: '/projects' },
+    { label: 'Orders', value: `${filteredProjects.length}`, unit: 'orders', icon: ClipboardList, bg: '#FEF2F2', color: '#B91C1C', to: '/projects' },
     { label: 'BOM', value: `${state.products.length}`, unit: 'styles', icon: Layers, bg: '#F5F3FF', color: '#7C3AED', to: '/products' },
-    { label: 'Cutting', value: metrics.cutTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Scissors, bg: '#FFFBEB', color: '#D97706', to: '/ops?tab=racks' },
-    { label: 'Sewing', value: metrics.sewnTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Shirt, bg: '#EFF6FF', color: '#2563EB', to: '/ops?tab=terminal' },
-    { label: 'QC', value: metrics.qcPassedTotal.toLocaleString('en-IN'), unit: 'passed', icon: ShieldCheck, bg: '#FDF2F8', color: '#BE185D', to: '/reports' },
+    { label: 'Cutting', value: metrics.cutTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Scissors, bg: '#FFFBEB', color: '#D97706', to: '/cutting' },
+    { label: 'Sewing', value: metrics.sewnTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Shirt, bg: '#EFF6FF', color: '#2563EB', to: '/lines' },
+    { label: 'QC (AQL)', value: metrics.qcPassedTotal.toLocaleString('en-IN'), unit: 'passed', icon: ShieldCheck, bg: '#FDF2F8', color: '#BE185D', to: '/quality' },
     { label: 'Packing', value: metrics.packedTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Package, bg: '#ECFDF5', color: '#15803D', to: '/store' },
     { label: 'Dispatch', value: metrics.dispatchedTotal.toLocaleString('en-IN'), unit: 'sent', icon: Truck, bg: '#F1F5F9', color: '#334155', to: '/ops?tab=dispatch' },
   ];
@@ -535,6 +535,78 @@ export const HomePage: React.FC = () => {
               })}
             </div>
           )}
+        </Card>
+      </div>
+
+      {/* FlowSense-style Live Floor Row: Line Efficiency (%) + WIP by Stage */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[16px] font-bold text-slate-ink">Line Efficiency (%)</h2>
+              <p className="text-xs text-slate-subtle">Live sewing line attainment vs. hourly target</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/lines')}>
+              Open Lines <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          {(state.sewingLines || []).length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-subtle">
+              No sewing lines added yet. Click <strong>Open Lines</strong> to track live Line Efficiency % &amp; DHU.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(state.sewingLines || []).slice(0, 6).map((line) => {
+                const eff = line.targetPerHr > 0 ? Math.round((line.outputPerHr / line.targetPerHr) * 100) : 0;
+                const barColor = eff >= 80 ? '#16A34A' : eff >= 65 ? '#F59E0B' : '#DC2626';
+                return (
+                  <div key={line.id} className="flex items-center gap-3 text-xs">
+                    <span className="w-32 font-medium text-slate-ink truncate">{line.lineName}</span>
+                    <div className="flex-1 h-3 rounded-full bg-linen overflow-hidden relative">
+                      <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, eff)}%`, background: barColor }} />
+                    </div>
+                    <span className="w-10 text-right font-bold tabular-nums" style={{ color: barColor }}>{eff}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[16px] font-bold text-slate-ink">WIP by Stage (pcs)</h2>
+              <p className="text-xs text-slate-subtle">Live units across shop floor</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/cutting')}>
+              Cutting <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          {(() => {
+            const wipMax = Math.max(1, metrics.cutTotal, metrics.sewnTotal, metrics.qcPassedTotal, metrics.packedTotal);
+            const rows = [
+              { label: 'Cut', val: metrics.cutTotal, color: '#2563EB' },
+              { label: 'Sewing', val: metrics.sewnTotal, color: '#F59E0B' },
+              { label: 'QC Passed', val: metrics.qcPassedTotal, color: '#8B3DFF' },
+              { label: 'Packing', val: metrics.packedTotal, color: '#16A34A' },
+            ];
+            return (
+              <div className="space-y-3">
+                {rows.map((r) => (
+                  <div key={r.label}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-slate-muted">{r.label}</span>
+                      <span className="font-bold text-slate-ink tabular-nums">{r.val.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-linen overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${(r.val / wipMax) * 100}%`, background: r.color }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </Card>
       </div>
 

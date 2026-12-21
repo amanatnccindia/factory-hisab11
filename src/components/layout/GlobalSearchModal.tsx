@@ -52,6 +52,8 @@ export const GlobalSearchModal: React.FC<{
           { id: 'act-po', group: 'Quick Actions', label: 'Raise Purchase Order (PO)', meta: 'Share PO on WhatsApp or convert to Bill', to: '/ops?tab=po', icon: ShoppingCart },
           { id: 'act-bill', group: 'Quick Actions', label: 'Enter Vendor Bill or Expense', meta: 'Bills, Deductions & Payments', to: '/bills', icon: ReceiptText },
           { id: 'act-gst', group: 'Quick Actions', label: 'Export GST & TDS Reports (CA)', meta: 'GSTR-1, GSTR-2B, GSTR-3B & TDS CSV', to: '/reports', icon: BarChart3 },
+          { id: 'act-aql', group: 'Quick Actions', label: 'Log Quality (AQL) Inspection', meta: 'Pass rate, defects & DHU %', to: '/quality', icon: Factory },
+          { id: 'act-cut', group: 'Quick Actions', label: 'Schedule Cutting Room Plan', meta: 'Tables, layers & marker efficiency', to: '/cutting', icon: Factory },
           { id: 'act-term', group: 'Quick Actions', label: 'Open Operator Scan Terminal', meta: 'Daily sewing output & efficiency %', to: '/ops?tab=terminal', icon: Factory },
         ]
       : [
@@ -66,6 +68,10 @@ export const GlobalSearchModal: React.FC<{
           { id: 'mod-smp', group: 'Modules & Tabs', label: '04 · Sampling Management', meta: 'Pitch & PO-Specific logo samples', to: '/ops?tab=sampling', icon: FlaskConical },
           { id: 'mod-po', group: 'Modules & Tabs', label: '05 · Purchase Orders', meta: 'Supplier POs, freight & WhatsApp share', to: '/ops?tab=po', icon: ShoppingCart },
           { id: 'mod-store', group: 'Modules & Tabs', label: '06 · Raw Materials & Store', meta: 'Fabric rolls, trims, packing & stock value', to: '/store', icon: Package },
+          { id: 'mod-col', group: 'Modules & Tabs', label: 'Collections (Season Planning)', meta: 'Style launches, seasons & progress', to: '/collections', icon: Layers },
+          { id: 'mod-cut', group: 'Modules & Tabs', label: 'Cutting Room Schedule', meta: 'Cut plans, layers & table utilization', to: '/cutting', icon: Factory },
+          { id: 'mod-lines', group: 'Modules & Tabs', label: 'Sewing Lines Live Board', meta: 'Output/Hr vs target & line DHU %', to: '/lines', icon: Factory },
+          { id: 'mod-aql', group: 'Modules & Tabs', label: 'Quality (AQL) Inspections', meta: 'Lot size, sample, defects & pass rate', to: '/quality', icon: Factory },
           { id: 'mod-racks', group: 'Modules & Tabs', label: '07 · Racks & Bundles', meta: 'Cutting room zones & bundle rack usage', to: '/ops?tab=racks', icon: Factory },
           { id: 'mod-hand', group: 'Modules & Tabs', label: '07 · Department Handovers', meta: 'Cutting → Stitching → Packing sign-off', to: '/ops?tab=handovers', icon: Factory },
           { id: 'mod-mach', group: 'Modules & Tabs', label: '07 · Machines Master', meta: 'Sewing, cutting & finishing machines', to: '/ops?tab=machines', icon: Factory },

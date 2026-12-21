@@ -436,6 +436,10 @@ export interface ERPState {
   dispatches?: DispatchRecord[];
   purchaseOrders?: PurchaseOrderRecord[];
   machines?: MachineRecord[];
+  aqlInspections?: AqlInspectionRecord[];
+  cutPlans?: CutPlanRecord[];
+  sewingLines?: SewingLineRecord[];
+  collections?: CollectionRecord[];
 }
 
 export interface ToastMessage {
@@ -520,4 +524,63 @@ export interface MachineRecord {
   lastServiceDate: string;
   repairCostTotal: number;
   notes?: string;
+}
+
+export interface AqlInspectionRecord {
+  id: string;
+  inspectionNo: string;
+  date: string;
+  poNumber: string;
+  buyerName: string;
+  styleName: string;
+  lotSize: number;
+  sampleSize: number;
+  defectsCount: number;
+  dhuPct: number;
+  aqlLevel: '1.5' | '2.5' | '4.0';
+  result: 'Pass' | 'Fail' | 'Pending';
+  defectNotes?: string;
+}
+
+export interface CutPlanRecord {
+  id: string;
+  planCode: string;
+  date: string;
+  timeSlot: string;
+  buyerName: string;
+  styleName: string;
+  fabricSpec: string;
+  tableName: string;
+  layers: number;
+  plannedPcs: number;
+  actualPcs: number;
+  sizesCount: number;
+  efficiencyPct: number;
+  status: 'Completed' | 'Active' | 'Scheduled' | 'Delayed';
+}
+
+export interface SewingLineRecord {
+  id: string;
+  lineName: string;
+  productType: string;
+  status: 'Running' | 'Warning' | 'Idle';
+  currentPo: string;
+  operators: number;
+  outputPerHr: number;
+  targetPerHr: number;
+  dhuPct: number;
+  progressPct: number;
+  alertNote?: string;
+}
+
+export interface CollectionRecord {
+  id: string;
+  code: string;
+  name: string;
+  season: string;
+  buyerName: string;
+  stylesCount: number;
+  status: 'Design' | 'Sampling' | 'Production' | 'Shipped';
+  launchDate: string;
+  progressPct: number;
 }

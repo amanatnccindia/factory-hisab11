@@ -55,6 +55,7 @@ const ADMIN_SIDEBAR_ITEMS: NavItem[] = [
     ],
   },
   { num: '03', label: 'Product Dev & BOM', to: '/products', icon: Layers },
+  { num: '03b', label: 'Collections', to: '/collections', icon: FlaskConical },
   { num: '04', label: 'Sampling Mgmt', to: '/ops?tab=sampling', icon: FlaskConical },
   {
     num: '05',
@@ -71,9 +72,13 @@ const ADMIN_SIDEBAR_ITEMS: NavItem[] = [
   {
     num: '07',
     label: 'Shop-Floor Ops',
-    to: '/ops?tab=racks',
+    to: '/cutting',
     icon: Factory,
+    matchPrefixes: ['/cutting', '/lines', '/quality', '/ops'],
     children: [
+      { label: 'Cutting Room', to: '/cutting' },
+      { label: 'Sewing Lines', to: '/lines' },
+      { label: 'Quality (AQL)', to: '/quality' },
       { label: 'Racks & Bundles', to: '/ops?tab=racks' },
       { label: 'Operator Terminal', to: '/ops?tab=terminal' },
       { label: 'Dept. Handovers', to: '/ops?tab=handovers' },
@@ -112,8 +117,12 @@ export function getActiveHeaderTitle(pathname: string, search: string): string {
   if (pathname.startsWith('/projects/new')) return '02 · New Project / PO';
   if (pathname.startsWith('/projects/')) return '02 · Project Workspace';
   if (pathname.startsWith('/projects')) return '02 · Projects & Orders';
+  if (pathname.startsWith('/collections')) return 'Collections';
+  if (pathname.startsWith('/cutting')) return '07 · Cutting Room';
+  if (pathname.startsWith('/lines')) return '07 · Sewing Lines';
+  if (pathname.startsWith('/quality')) return '07 · Quality (AQL)';
   if (pathname.startsWith('/products')) return '03 · Product Dev & BOM';
-  if (pathname.startsWith('/store')) return '06 · Raw Materials & Store';
+  if (pathname.startsWith('/store')) return '06 · Materials & Store';
   if (pathname.startsWith('/ops')) return '07 · Shop-Floor Operations';
   if (pathname.startsWith('/tasks')) return '09 · Tasks & Reminders';
   if (pathname.startsWith('/bills')) return '10 · Bills & Vendor Dues';
