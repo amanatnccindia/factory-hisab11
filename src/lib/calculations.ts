@@ -73,7 +73,12 @@ export function getPlannedStandardUnitCost(
   let fabricMeters = 0;
   for (const bom of product.bomLines) {
     const item = inventoryMap.get(bom.inventoryItemId);
-    const rate = item ? item.weightedAvgRate : 0;
+    const rate =
+      bom.unitRate !== undefined && bom.unitRate > 0
+        ? bom.unitRate
+        : item
+        ? item.weightedAvgRate
+        : 0;
     materialCost += bom.qtyPerPiece * rate;
     if (bom.group === 'fabric' && (bom.unit === 'meters' || bom.unit === 'rolls')) {
       fabricMeters += bom.qtyPerPiece;

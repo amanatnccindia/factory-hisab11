@@ -170,6 +170,7 @@ export interface BOMLine {
   group: ItemGroup;
   qtyPerPiece: number;
   unit: UnitType;
+  unitRate?: number;
   wastageAllowancePct: number;
   useCase?: string;
   notes?: string;

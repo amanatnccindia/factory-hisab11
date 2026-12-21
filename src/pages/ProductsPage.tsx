@@ -23,6 +23,7 @@ export const ProductsPage: React.FC = () => {
     updateProductTemplate,
     deleteProductTemplate,
     addInventoryItem,
+    updateInventoryItemRate,
     pushToast,
   } = useERP();
 
@@ -56,9 +57,10 @@ export const ProductsPage: React.FC = () => {
   const [unitLabel, setUnitLabel] = useState<'set' | 'pc'>('pc');
   const [saleRateStr, setSaleRateStr] = useState('');
 
-  // Primary cloth + use case
+  // Primary cloth + use case + editable rate
   const [primaryClothId, setPrimaryClothId] = useState('');
   const [clothQtyStr, setClothQtyStr] = useState('1');
+  const [clothRateStr, setClothRateStr] = useState('');
   const [clothUseCase, setClothUseCase] = useState('');
 
   // Inline "Create New Primary Cloth" state
@@ -110,6 +112,7 @@ export const ProductsPage: React.FC = () => {
     const firstFabric = fabricItems[0]?.id || '';
     setPrimaryClothId(firstFabric);
     setClothQtyStr('1');
+    setClothRateStr(fabricItems[0]?.weightedAvgRate ? String(fabricItems[0].weightedAvgRate) : '');
     setClothUseCase('');
     setExtraBomLines([]);
     setShowNewCloth(fabricItems.length === 0);
@@ -132,8 +135,11 @@ export const ProductsPage: React.FC = () => {
     setUnitLabel(prod.unitLabel || 'pc');
     setSaleRateStr(prod.defaultSaleRate ? String(prod.defaultSaleRate) : '');
     const firstBom = prod.bomLines[0];
+    const firstInv = firstBom ? inventoryMap.get(firstBom.inventoryItemId) : fabricItems[0];
     setPrimaryClothId(firstBom?.inventoryItemId || fabricItems[0]?.id || '');
     setClothQtyStr(firstBom ? String(firstBom.qtyPerPiece) : '1');
+    const effRate = firstBom?.unitRate ?? firstInv?.weightedAvgRate ?? 0;
+    setClothRateStr(effRate > 0 ? String(effRate) : '');
     setClothUseCase(firstBom?.useCase || firstBom?.notes || '');
     setExtraBomLines(prod.bomLines.slice(1));
     setFees(
@@ -181,6 +187,7 @@ export const ProductsPage: React.FC = () => {
       weightedAvgRate: Number(ncRateStr) || 0,
     });
     setPrimaryClothId(created.id);
+    setClothRateStr(created.weightedAvgRate ? String(created.weightedAvgRate) : '');
     if (ncUseCase.trim()) setClothUseCase(ncUseCase.trim());
     setShowNewCloth(false);
     setNcName('');
@@ -219,6 +226,7 @@ export const ProductsPage: React.FC = () => {
         group: created.group,
         qtyPerPiece: qtyPerPc,
         unit: created.unit,
+        unitRate: created.weightedAvgRate,
         wastageAllowancePct: 2,
         useCase: naUseCase.trim() || undefined,
       },
@@ -243,6 +251,7 @@ export const ProductsPage: React.FC = () => {
         group: item.group,
         qtyPerPiece: qty,
         unit: item.unit,
+        unitRate: item.weightedAvgRate,
         wastageAllowancePct: 2,
         useCase: addBomUseCase.trim() || item.useCase || undefined,
       },
@@ -255,7 +264,13 @@ export const ProductsPage: React.FC = () => {
   // LIVE 1-Qty Cost, Bargain Savings & Profit Calculator inside the Modal
   const livePricing = useMemo(() => {
     const primaryItem = inventoryMap.get(primaryClothId);
-    const primaryRate = primaryItem ? primaryItem.weightedAvgRate : Number(ncRateStr) || 0;
+    const typedClothRate = clothRateStr !== '' ? Number(clothRateStr) || 0 : undefined;
+    const primaryRate =
+      typedClothRate !== undefined
+        ? typedClothRate
+        : primaryItem
+        ? primaryItem.weightedAvgRate
+        : Number(ncRateStr) || 0;
     const primaryQty = Number(clothQtyStr) || 0;
     const primaryClothCost = primaryRate * primaryQty;
 
@@ -263,7 +278,8 @@ export const ProductsPage: React.FC = () => {
     let extraFabricCost = 0;
     for (const b of extraBomLines) {
       const inv = inventoryMap.get(b.inventoryItemId);
-      const lineCost = (inv?.weightedAvgRate || 0) * b.qtyPerPiece;
+      const effRate = b.unitRate !== undefined && b.unitRate > 0 ? b.unitRate : inv?.weightedAvgRate || 0;
+      const lineCost = effRate * b.qtyPerPiece;
       if (b.group === 'fabric') extraFabricCost += lineCost;
       else accessoriesCost += lineCost;
     }
@@ -300,7 +316,7 @@ export const ProductsPage: React.FC = () => {
       profitPerPc,
       marginPct,
     };
-  }, [inventoryMap, primaryClothId, ncRateStr, clothQtyStr, extraBomLines, fees, saleRateStr]);
+  }, [inventoryMap, primaryClothId, clothRateStr, ncRateStr, clothQtyStr, extraBomLines, fees, saleRateStr]);
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -335,6 +351,13 @@ export const ProductsPage: React.FC = () => {
       inventoryMap.get(finalClothId) ||
       (finalClothId ? { id: finalClothId, group: 'fabric' as const, unit: ncUnit } : undefined);
     const qtyVal = Number(clothQtyStr) || 0;
+    const clothRateNum =
+      clothRateStr !== ''
+        ? Number(clothRateStr) || 0
+        : (inventoryMap.get(finalClothId)?.weightedAvgRate ?? (Number(ncRateStr) || 0));
+    if (finalClothId && clothRateNum > 0) {
+      updateInventoryItemRate(finalClothId, clothRateNum);
+    }
     const primaryBom: BOMLine[] =
       cloth && qtyVal > 0
         ? [
@@ -344,11 +367,19 @@ export const ProductsPage: React.FC = () => {
               group: cloth.group,
               qtyPerPiece: qtyVal,
               unit: cloth.unit,
+              unitRate: clothRateNum,
               wastageAllowancePct: 2.5,
               useCase: clothUseCase.trim() || undefined,
             },
           ]
         : [];
+
+    // Sync any edited accessory rates back to Store as well
+    for (const b of extraBomLines) {
+      if (b.unitRate !== undefined && b.unitRate > 0) {
+        updateInventoryItemRate(b.inventoryItemId, b.unitRate);
+      }
+    }
 
     const cleanedFees: ProductDefaultFee[] = fees
       .filter((f) => f.operation.trim())
@@ -546,7 +577,8 @@ export const ProductsPage: React.FC = () => {
                     <div className="space-y-1 max-h-[120px] overflow-y-auto pr-1">
                       {prod.bomLines.map((b) => {
                         const inv = inventoryMap.get(b.inventoryItemId);
-                        const cost = (inv?.weightedAvgRate || 0) * b.qtyPerPiece;
+                        const effRate = b.unitRate !== undefined && b.unitRate > 0 ? b.unitRate : inv?.weightedAvgRate || 0;
+                        const cost = effRate * b.qtyPerPiece;
                         return (
                           <div key={b.id} className="flex justify-between gap-2 text-slate-ink">
                             <span className="truncate">
@@ -643,10 +675,23 @@ export const ProductsPage: React.FC = () => {
                 {showNewCloth ? 'Cancel' : '+ Create New Cloth'}
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div className="sm:col-span-2">
                 <label className="atelier-label">Select Cloth</label>
-                <select className="atelier-input bg-white" value={primaryClothId} onChange={(e) => { if (e.target.value === '__new__') setShowNewCloth(true); else { setPrimaryClothId(e.target.value); setShowNewCloth(false); } }}>
+                <select
+                  className="atelier-input bg-white"
+                  value={primaryClothId}
+                  onChange={(e) => {
+                    if (e.target.value === '__new__') {
+                      setShowNewCloth(true);
+                    } else {
+                      setPrimaryClothId(e.target.value);
+                      const picked = inventoryMap.get(e.target.value);
+                      setClothRateStr(picked?.weightedAvgRate ? String(picked.weightedAvgRate) : '');
+                      setShowNewCloth(false);
+                    }
+                  }}
+                >
                   <option value="">— Choose or create —</option>
                   {fabricItems.map((i) => (
                     <option key={i.id} value={i.id}>{i.clothCode ? `${i.clothCode} — ` : ''}{i.name} (₹{i.weightedAvgRate}/{i.unit})</option>
@@ -655,16 +700,35 @@ export const ProductsPage: React.FC = () => {
                 </select>
               </div>
               <div>
+                <label className="atelier-label">Rate (₹/unit)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  className="atelier-input bg-white tabular-nums font-semibold"
+                  placeholder="₹/m or ₹/pc"
+                  value={clothRateStr}
+                  onChange={(e) => setClothRateStr(e.target.value)}
+                />
+              </div>
+              <div>
                 <label className="atelier-label">Qty per 1 {unitLabel}</label>
                 <input type="number" step="0.05" className="atelier-input bg-white tabular-nums" placeholder="0.4" value={clothQtyStr} onChange={(e) => setClothQtyStr(e.target.value)} />
               </div>
-              <div>
-                <label className="atelier-label">Use Case</label>
-                <input className="atelier-input bg-white" placeholder="e.g. Main cap body & visor" value={clothUseCase} onChange={(e) => setClothUseCase(e.target.value)} />
-              </div>
+            </div>
+            <div>
+              <label className="atelier-label">Use Case</label>
+              <input className="atelier-input bg-white" placeholder="e.g. Main cap body & visor" value={clothUseCase} onChange={(e) => setClothUseCase(e.target.value)} />
             </div>
             <div className="text-[11px] text-slate-subtle text-right tabular-nums">
-              Primary Cloth Cost / {unitLabel}: <strong className="text-slate-ink">{formatINR(livePricing.primaryClothCost, 2)}</strong>
+              Primary Cloth Cost / {unitLabel}:{' '}
+              <strong className="text-slate-ink">
+                {formatINR(livePricing.primaryClothCost, 2)}
+              </strong>
+              {livePricing.primaryRate === 0 && (
+                <span className="ml-2 text-terracotta-text font-semibold">
+                  (Enter Rate ₹/unit above!)
+                </span>
+              )}
             </div>
 
             {showNewCloth && (
@@ -702,18 +766,42 @@ export const ProductsPage: React.FC = () => {
               <div className="space-y-1.5">
                 {extraBomLines.map((b) => {
                   const inv = inventoryMap.get(b.inventoryItemId);
-                  const rate = inv?.weightedAvgRate || 0;
+                  const rate = b.unitRate !== undefined && b.unitRate > 0 ? b.unitRate : inv?.weightedAvgRate || 0;
                   const cost = rate * b.qtyPerPiece;
                   return (
-                    <div key={b.id} className="flex items-center justify-between gap-2 bg-white rounded-lg px-3 py-2 border border-border-warm text-xs">
-                      <div className="min-w-0 flex-1">
+                    <div key={b.id} className="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-2 border border-border-warm text-xs">
+                      <div className="col-span-5 min-w-0">
                         <div className="font-semibold text-slate-ink truncate">{inv?.name || b.inventoryItemId}</div>
-                        <div className="text-[10px] text-slate-subtle truncate">
-                          {b.useCase ? `Use: ${b.useCase} • ` : ''}{b.qtyPerPiece} {b.unit} × ₹{rate}
-                        </div>
+                        {b.useCase && <div className="text-[10px] text-slate-subtle truncate">Use: {b.useCase}</div>}
                       </div>
-                      <span className="font-bold tabular-nums text-navy shrink-0">{formatINR(cost, 2)}</span>
-                      <button type="button" onClick={() => setExtraBomLines((prev) => prev.filter((x) => x.id !== b.id))} className="text-slate-subtle hover:text-terracotta-text">
+                      <div className="col-span-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="atelier-input min-h-[32px] text-xs px-2 py-1 tabular-nums"
+                          value={b.qtyPerPiece}
+                          title={`Qty (${b.unit})`}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setExtraBomLines((prev) => prev.map((x) => (x.id === b.id ? { ...x, qtyPerPiece: val } : x)));
+                          }}
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <input
+                          type="number"
+                          step="0.5"
+                          className="atelier-input min-h-[32px] text-xs px-2 py-1 tabular-nums"
+                          value={rate}
+                          title="Rate ₹/unit"
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setExtraBomLines((prev) => prev.map((x) => (x.id === b.id ? { ...x, unitRate: val } : x)));
+                          }}
+                        />
+                      </div>
+                      <span className="col-span-2 font-bold tabular-nums text-navy text-right">{formatINR(cost, 1)}</span>
+                      <button type="button" onClick={() => setExtraBomLines((prev) => prev.filter((x) => x.id !== b.id))} className="col-span-1 flex justify-end text-slate-subtle hover:text-terracotta-text">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

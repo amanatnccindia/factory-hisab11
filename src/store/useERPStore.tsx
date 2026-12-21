@@ -80,6 +80,7 @@ interface ERPContextValue {
   // Store / Inventory
   addStockMovement: (movement: Omit<StockMovement, 'id'>) => void;
   addInventoryItem: (item: Omit<InventoryItem, 'id'>) => InventoryItem;
+  updateInventoryItemRate: (itemId: string, rate: number) => void;
   deleteInventoryItem: (itemId: string) => void;
   addFabricRoll: (roll: Omit<FabricRoll, 'id'>) => void;
   // Bills, Payments, Fees & Expenses
@@ -595,6 +596,16 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [pushToast]
   );
 
+  const updateInventoryItemRate = useCallback((itemId: string, rate: number) => {
+    if (!Number.isFinite(rate) || rate < 0) return;
+    setState((prev) => ({
+      ...prev,
+      inventory: prev.inventory.map((i) =>
+        i.id === itemId ? { ...i, weightedAvgRate: rate } : i
+      ),
+    }));
+  }, []);
+
   const addFabricRoll = useCallback(
     (roll: Omit<FabricRoll, 'id'>) => {
       setState((prev) => ({
@@ -1038,6 +1049,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteProductTemplate,
         addStockMovement,
         addInventoryItem,
+        updateInventoryItemRate,
         deleteInventoryItem,
         addFabricRoll,
         addBill,
