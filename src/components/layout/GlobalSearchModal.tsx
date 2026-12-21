@@ -1,118 +1,259 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, FolderKanban, Package, ReceiptText, Users } from 'lucide-react';
+import {
+  BarChart3,
+  CheckSquare,
+  CornerDownLeft,
+  Factory,
+  FlaskConical,
+  FolderKanban,
+  Layers,
+  Package,
+  Plus,
+  ReceiptText,
+  Search,
+  Settings,
+  ShoppingCart,
+  Truck,
+  Users,
+} from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
+import { useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
 import { SheetModal } from '@/components/ui/Atelier';
+
+interface SearchResult {
+  id: string;
+  group: 'Quick Actions' | 'Modules & Tabs' | 'Live Records';
+  label: string;
+  meta: string;
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
 
 export const GlobalSearchModal: React.FC<{
   open: boolean;
   onClose: () => void;
 }> = ({ open, onClose }) => {
   const { state } = useERP();
+  const { currentUser } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
 
+  const canManageAll = isAdminOrAccountant(currentUser?.role);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const out: Array<{
-      id: string;
-      label: string;
-      meta: string;
-      to: string;
-      icon: React.ComponentType<{ className?: string }>;
-    }> = [];
+    const out: SearchResult[] = [];
 
-    for (const p of state.projects) {
-      const client = state.clients.find((c) => c.id === p.clientId);
-      const text = `${p.code} ${client?.name || ''} ${client?.state || ''} ${p.status}`.toLowerCase();
-      if (!q || text.includes(q)) {
-        out.push({
-          id: p.id,
-          label: `${p.code} — ${client?.name || 'Client'}`,
-          meta: `Project • ${p.status}`,
-          to: `/projects/${p.id}`,
-          icon: FolderKanban,
-        });
+    const quickActions: SearchResult[] = canManageAll
+      ? [
+          { id: 'act-new-prj', group: 'Quick Actions', label: 'New Project / Customer Order', meta: 'Create multi-product order in INR (₹)', to: '/projects/new', icon: Plus },
+          { id: 'act-sample', group: 'Quick Actions', label: 'Log New Sample (Pitch / PO Logo)', meta: 'Sampling Management', to: '/ops?tab=sampling', icon: FlaskConical },
+          { id: 'act-po', group: 'Quick Actions', label: 'Raise Purchase Order (PO)', meta: 'Share PO on WhatsApp or convert to Bill', to: '/ops?tab=po', icon: ShoppingCart },
+          { id: 'act-bill', group: 'Quick Actions', label: 'Enter Vendor Bill or Expense', meta: 'Bills, Deductions & Payments', to: '/bills', icon: ReceiptText },
+          { id: 'act-gst', group: 'Quick Actions', label: 'Export GST & TDS Reports (CA)', meta: 'GSTR-1, GSTR-2B, GSTR-3B & TDS CSV', to: '/reports', icon: BarChart3 },
+          { id: 'act-term', group: 'Quick Actions', label: 'Open Operator Scan Terminal', meta: 'Daily sewing output & efficiency %', to: '/ops?tab=terminal', icon: Factory },
+        ]
+      : [
+          { id: 'act-w-tasks', group: 'Quick Actions', label: 'View My Assigned Tasks', meta: 'Deadlines & updates', to: '/tasks', icon: CheckSquare },
+        ];
+
+    const modules: SearchResult[] = canManageAll
+      ? [
+          { id: 'mod-home', group: 'Modules & Tabs', label: '01 · Dashboard', meta: 'Pipeline, Production Trend & Risk Alerts', to: '/', icon: Factory },
+          { id: 'mod-prj', group: 'Modules & Tabs', label: '02 · Projects & Orders', meta: 'All bulk orders & costing', to: '/projects', icon: FolderKanban },
+          { id: 'mod-prod', group: 'Modules & Tabs', label: '03 · Product Dev & BOM', meta: 'Styles, images, cloth codes & BOM cost', to: '/products', icon: Layers },
+          { id: 'mod-smp', group: 'Modules & Tabs', label: '04 · Sampling Management', meta: 'Pitch & PO-Specific logo samples', to: '/ops?tab=sampling', icon: FlaskConical },
+          { id: 'mod-po', group: 'Modules & Tabs', label: '05 · Purchase Orders', meta: 'Supplier POs, freight & WhatsApp share', to: '/ops?tab=po', icon: ShoppingCart },
+          { id: 'mod-store', group: 'Modules & Tabs', label: '06 · Raw Materials & Store', meta: 'Fabric rolls, trims, packing & stock value', to: '/store', icon: Package },
+          { id: 'mod-racks', group: 'Modules & Tabs', label: '07 · Racks & Bundles', meta: 'Cutting room zones & bundle rack usage', to: '/ops?tab=racks', icon: Factory },
+          { id: 'mod-hand', group: 'Modules & Tabs', label: '07 · Department Handovers', meta: 'Cutting → Stitching → Packing sign-off', to: '/ops?tab=handovers', icon: Factory },
+          { id: 'mod-mach', group: 'Modules & Tabs', label: '07 · Machines Master', meta: 'Sewing, cutting & finishing machines', to: '/ops?tab=machines', icon: Factory },
+          { id: 'mod-disp', group: 'Modules & Tabs', label: '08 · Dispatch & Delivery', meta: 'Cartons, transporter LR # & delivery status', to: '/ops?tab=dispatch', icon: Truck },
+          { id: 'mod-task', group: 'Modules & Tabs', label: '09 · Tasks & Reminders', meta: 'Stage deadlines & WhatsApp reminders', to: '/tasks', icon: CheckSquare },
+          { id: 'mod-bill', group: 'Modules & Tabs', label: '10 · Bills & Vendor Dues', meta: 'Bills, deductions, fees & expenses', to: '/bills', icon: ReceiptText },
+          { id: 'mod-hr', group: 'Modules & Tabs', label: '11 · HR, Team & Payroll', meta: 'Approvals, salaries & piece-rate karigars', to: '/hr', icon: Users },
+          { id: 'mod-rep', group: 'Modules & Tabs', label: '12 · Reports, GST & P&L', meta: 'Matrix, PO Tracking, Efficiency, GST & P&L', to: '/reports', icon: BarChart3 },
+          { id: 'mod-set', group: 'Modules & Tabs', label: '13 · Master Data & Sync', meta: 'Branding, GSTIN, Theme, Google Sheets Sync', to: '/settings', icon: Settings },
+        ]
+      : [
+          { id: 'mod-w-task', group: 'Modules & Tabs', label: '01 · My Tasks', meta: 'Assigned stage tasks', to: '/tasks', icon: CheckSquare },
+          { id: 'mod-w-prod', group: 'Modules & Tabs', label: '02 · Products & BOM', meta: 'Design specs & component list', to: '/products', icon: Layers },
+          { id: 'mod-w-store', group: 'Modules & Tabs', label: '03 · Raw Materials', meta: 'Cloth codes & stock availability', to: '/store', icon: Package },
+        ];
+
+    for (const item of [...quickActions, ...modules]) {
+      if (!q || `${item.label} ${item.meta}`.toLowerCase().includes(q)) {
+        out.push(item);
+      }
+    }
+
+    if (canManageAll) {
+      for (const p of state.projects) {
+        const client = state.clients.find((c) => c.id === p.clientId);
+        const text = `${p.code} ${client?.name || ''} ${client?.state || ''} ${p.status}`.toLowerCase();
+        if (q && text.includes(q)) {
+          out.push({
+            id: `prj-${p.id}`,
+            group: 'Live Records',
+            label: `${p.code} — ${client?.name || 'Client'}`,
+            meta: `Project • ${p.status}`,
+            to: `/projects/${p.id}`,
+            icon: FolderKanban,
+          });
+        }
+      }
+      for (const b of state.bills) {
+        const vendor = state.vendors.find((v) => v.id === b.vendorId);
+        if (q && `${b.billNo} ${vendor?.name || ''} ${b.category}`.toLowerCase().includes(q)) {
+          out.push({
+            id: `bill-${b.id}`,
+            group: 'Live Records',
+            label: `Bill ${b.billNo || '(No #)'} — ${vendor?.name || 'Vendor'}`,
+            meta: `Bills • ${b.category}`,
+            to: '/bills',
+            icon: ReceiptText,
+          });
+        }
+      }
+      for (const po of state.purchaseOrders || []) {
+        if (q && `${po.poNo} ${po.vendorName} ${po.itemName}`.toLowerCase().includes(q)) {
+          out.push({
+            id: `po-${po.id}`,
+            group: 'Live Records',
+            label: `${po.poNo} — ${po.itemName}`,
+            meta: `Purchase Order • ${po.vendorName} • ${po.status}`,
+            to: '/ops?tab=po',
+            icon: ShoppingCart,
+          });
+        }
+      }
+      for (const s of state.samples || []) {
+        if (q && `${s.sampleCode} ${s.styleName} ${s.buyerName}`.toLowerCase().includes(q)) {
+          out.push({
+            id: `smp-${s.id}`,
+            group: 'Live Records',
+            label: `${s.sampleCode} — ${s.styleName}`,
+            meta: `Sample • ${s.buyerName} • ${s.status}`,
+            to: '/ops?tab=sampling',
+            icon: FlaskConical,
+          });
+        }
+      }
+      for (const e of state.employees) {
+        if (q && `${e.name} ${e.role}`.toLowerCase().includes(q)) {
+          out.push({
+            id: `emp-${e.id}`,
+            group: 'Live Records',
+            label: e.name,
+            meta: `HR & Team • ${e.role}`,
+            to: '/hr',
+            icon: Users,
+          });
+        }
       }
     }
 
     for (const i of state.inventory) {
-      if (!q || `${i.sku} ${i.name} ${i.group}`.toLowerCase().includes(q)) {
+      if (q && `${i.sku} ${i.name} ${i.group} ${i.clothCode || ''}`.toLowerCase().includes(q)) {
         out.push({
-          id: i.id,
+          id: `inv-${i.id}`,
+          group: 'Live Records',
           label: i.name,
-          meta: `Store • ${i.sku}`,
+          meta: `Store • ${i.sku} • ₹${i.weightedAvgRate}/${i.unit}`,
           to: '/store',
           icon: Package,
         });
       }
     }
 
-    for (const b of state.bills) {
-      const vendor = state.vendors.find((v) => v.id === b.vendorId);
-      if (!q || `${b.billNo} ${vendor?.name || ''} ${b.category}`.toLowerCase().includes(q)) {
+    for (const prod of state.products) {
+      if (q && `${prod.name} ${prod.line} ${prod.designNotes || ''}`.toLowerCase().includes(q)) {
         out.push({
-          id: b.id,
-          label: `Bill ${b.billNo || '(No #)'} — ${vendor?.name || 'Vendor'}`,
-          meta: `Bills • ${b.category}`,
-          to: '/bills',
-          icon: ReceiptText,
+          id: `prod-${prod.id}`,
+          group: 'Live Records',
+          label: prod.name,
+          meta: `Product • ${prod.line}`,
+          to: '/products',
+          icon: Layers,
         });
       }
     }
 
-    for (const e of state.employees) {
-      if (!q || `${e.name} ${e.role}`.toLowerCase().includes(q)) {
-        out.push({
-          id: e.id,
-          label: e.name,
-          meta: `Team • ${e.role}`,
-          to: '/team',
-          icon: Users,
-        });
-      }
-    }
+    return out.slice(0, 18);
+  }, [query, state, canManageAll]);
 
-    return out.slice(0, 12);
-  }, [query, state]);
+  const groups: Array<SearchResult['group']> = ['Quick Actions', 'Modules & Tabs', 'Live Records'];
+
+  const go = (to: string) => {
+    onClose();
+    setQuery('');
+    navigate(to);
+  };
 
   return (
-    <SheetModal open={open} onClose={onClose} title="Quick Search" maxWidthClass="md:max-w-lg">
+    <SheetModal open={open} onClose={onClose} title="Search or Jump To…" maxWidthClass="md:max-w-xl">
       <div className="relative mb-3">
-        <Search className="w-4 h-4 text-slate-subtle absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-navy absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search projects, clients, fabric, bills, karigars…"
-          className="atelier-input pl-10"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && results.length > 0) {
+              go(results[0].to);
+            }
+          }}
+          placeholder="Type anything: new order, GST, sampling, PO, cloth code, bill, worker…"
+          className="atelier-input pl-10 pr-16"
           autoFocus
         />
+        {results.length > 0 && (
+          <span className="hidden sm:inline-flex items-center gap-1 absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-subtle">
+            <CornerDownLeft className="w-3 h-3" /> Enter
+          </span>
+        )}
       </div>
-      <div className="divide-y divide-border-warm">
-        {results.map((r) => {
-          const Icon = r.icon;
+
+      <div className="max-h-[55dvh] overflow-y-auto space-y-3">
+        {groups.map((grp) => {
+          const items = results.filter((r) => r.group === grp);
+          if (items.length === 0) return null;
           return (
-            <button
-              key={`${r.to}-${r.id}`}
-              type="button"
-              onClick={() => {
-                onClose();
-                setQuery('');
-                navigate(r.to);
-              }}
-              className="w-full flex items-center gap-3 py-2.5 px-2 hover:bg-linen/60 rounded-lg text-left transition min-h-[44px]"
-            >
-              <Icon className="w-4 h-4 text-brass shrink-0" />
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-ink truncate">{r.label}</div>
-                <div className="text-xs text-slate-subtle">{r.meta}</div>
+            <div key={grp}>
+              <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.06em] text-slate-subtle">
+                {grp}
               </div>
-            </button>
+              <div className="space-y-0.5">
+                {items.map((r) => {
+                  const Icon = r.icon;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => go(r.to)}
+                      className="w-full flex items-center gap-3 py-2.5 px-2.5 hover:bg-navy-soft/70 rounded-xl text-left transition min-h-[44px] group"
+                    >
+                      <span className="w-8 h-8 rounded-lg bg-canvas border border-border-warm group-hover:bg-white flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4 text-navy" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-semibold text-slate-ink truncate">{r.label}</div>
+                        <div className="text-[11px] text-slate-subtle truncate">{r.meta}</div>
+                      </div>
+                      <CornerDownLeft className="w-3.5 h-3.5 text-slate-subtle opacity-0 group-hover:opacity-100 transition shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
+
         {results.length === 0 && (
-          <p className="text-sm text-slate-subtle text-center py-6">No matching records found.</p>
+          <p className="text-sm text-slate-subtle text-center py-8">
+            No matching modules, actions, or records for &ldquo;{query}&rdquo;.
+          </p>
         )}
       </div>
     </SheetModal>

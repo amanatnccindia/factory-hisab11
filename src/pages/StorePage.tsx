@@ -46,6 +46,24 @@ export const StorePage: React.FC = () => {
     [state]
   );
 
+  // Reserved stock across all active (non-completed) projects based on BOM
+  const reservedMap = useMemo(() => {
+    const map = new Map<string, number>();
+    const prodMap = new Map(state.products.map((p) => [p.id, p]));
+    for (const prj of state.projects) {
+      if (prj.status === 'Completed' || prj.status === 'Dispatched') continue;
+      for (const line of prj.products) {
+        const tmpl = prodMap.get(line.productId);
+        if (!tmpl) continue;
+        for (const bom of tmpl.bomLines) {
+          const remainingUnits = Math.max(0, line.totalUnits - line.qcPassedQty);
+          map.set(bom.inventoryItemId, (map.get(bom.inventoryItemId) || 0) + bom.qtyPerPiece * remainingUnits);
+        }
+      }
+    }
+    return map;
+  }, [state.projects, state.products]);
+
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     return state.inventory.filter((i) => {
@@ -164,7 +182,9 @@ export const StorePage: React.FC = () => {
                     <th className="text-right px-4 py-3 font-medium">In</th>
                     <th className="text-right px-4 py-3 font-medium">Issued</th>
                     <th className="text-right px-4 py-3 font-medium">Returned</th>
-                    <th className="text-right px-4 py-3 font-medium">Remaining</th>
+                    <th className="text-right px-4 py-3 font-medium">On Hand</th>
+                    <th className="text-right px-4 py-3 font-medium">Reserved</th>
+                    <th className="text-right px-4 py-3 font-medium">Free</th>
                     <th className="text-right px-4 py-3 font-medium">Avg Rate</th>
                     <th className="text-right px-4 py-3 font-medium">Value</th>
                     <th className="text-left px-4 py-3 font-medium">Status</th>
@@ -173,6 +193,8 @@ export const StorePage: React.FC = () => {
                 <tbody className="divide-y divide-border-warm">
                   {filteredItems.map((i) => {
                     const rem = getItemRemainingStock(i);
+                    const reserved = Math.round((reservedMap.get(i.id) || 0) * 100) / 100;
+                    const free = rem - reserved;
                     const status = getItemStockStatus(i);
                     return (
                       <tr key={i.id} className="hover:bg-canvas/60">
@@ -191,6 +213,12 @@ export const StorePage: React.FC = () => {
                         <td className="px-4 py-3 text-right tabular-nums">{formatQty(i.returnedUsableQty)}</td>
                         <td className="px-4 py-3 text-right tabular-nums font-semibold text-navy">
                           {formatQty(rem)} {i.unit}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-ochre-text">
+                          {reserved > 0 ? formatQty(reserved) : '—'}
+                        </td>
+                        <td className={`px-4 py-3 text-right tabular-nums font-semibold ${free < 0 ? 'text-terracotta-text' : 'text-sage-text'}`}>
+                          {formatQty(free)}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">
                           <div>₹{i.weightedAvgRate}</div>

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, Plus, Trash2, Wrench, Truck, ArrowRightLeft } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format';
@@ -29,7 +30,21 @@ export const OperationsPage: React.FC = () => {
     deleteMachine,
   } = useERP();
 
-  const [tab, setTab] = useState('sampling');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ['sampling', 'po', 'racks', 'terminal', 'handovers', 'dispatch', 'machines'];
+  const tabParam = searchParams.get('tab');
+  const [tab, setTabState] = useState(tabParam && validTabs.includes(tabParam) ? tabParam : 'sampling');
+
+  useEffect(() => {
+    if (tabParam && validTabs.includes(tabParam) && tabParam !== tab) {
+      setTabState(tabParam);
+    }
+  }, [tabParam]);
+
+  const setTab = (next: string) => {
+    setTabState(next);
+    setSearchParams({ tab: next }, { replace: true });
+  };
 
   // Sampling form (2-type Government / Tender workflow: Pitch Sample + PO-Specific Logo Sample)
   const [smpOpen, setSmpOpen] = useState(false);

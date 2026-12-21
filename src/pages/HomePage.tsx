@@ -15,9 +15,17 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  ChevronRight,
+  ClipboardList,
+  Layers,
+  Package,
   PackageCheck,
   Plus,
+  Scissors,
+  ShieldCheck,
+  Shirt,
   TrendingUp,
+  Truck,
 } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import {
@@ -37,18 +45,17 @@ import {
 } from '@/components/ui/Infographics';
 
 const PERIODS = ['All Time', '12 Months', '6 Months', '3 Months', 'This Year'] as const;
-const MIX_COLORS = ['#0A84FF', '#0EA5E9', '#34C759', '#64748B'];
 
 export const HomePage: React.FC = () => {
   const { state } = useERP();
   const navigate = useNavigate();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>('All Time');
+  const today = todayISO();
 
   const filteredProjects = useMemo(() => {
     if (period === 'All Time') return state.projects;
     const now = new Date('2026-12-21');
-    const monthsBack =
-      period === '3 Months' ? 3 : period === '6 Months' ? 6 : 12;
+    const monthsBack = period === '3 Months' ? 3 : period === '6 Months' ? 6 : 12;
     return state.projects.filter((p) => {
       const d = new Date(p.date);
       if (period === 'This Year') return d.getFullYear() === now.getFullYear();
@@ -90,6 +97,22 @@ export const HomePage: React.FC = () => {
     const netProfit = fin.reduce((s, f) => s + f.netProfit, 0);
     const netMarginPct = orderValue > 0 ? (netProfit / orderValue) * 100 : 0;
 
+    // TextileFlow Top Pipeline Counts
+    let cutTotal = 0;
+    let sewnTotal = 0;
+    let qcPassedTotal = 0;
+    let packedTotal = 0;
+    let dispatchedTotal = 0;
+    for (const p of filteredProjects) {
+      for (const l of p.products) {
+        cutTotal += l.cutQty || 0;
+        sewnTotal += l.stitchedQty || 0;
+        qcPassedTotal += l.qcPassedQty || 0;
+        packedTotal += l.packedQty || 0;
+        dispatchedTotal += l.dispatchedQty || 0;
+      }
+    }
+
     return {
       fin,
       totalUnits,
@@ -104,10 +127,43 @@ export const HomePage: React.FC = () => {
       pendingBillsAndSalaries: pendingBills + pendingSalaries,
       netProfit,
       netMarginPct,
+      cutTotal,
+      sewnTotal,
+      qcPassedTotal,
+      packedTotal,
+      dispatchedTotal,
     };
   }, [filteredProjects, state]);
 
-  const monthlySeries = useMemo(() => {
+  // Order Status Donut (TextileFlow colors: Crimson, Amber, Violet, Sage)
+  const orderStatusData = useMemo(() => {
+    let delayed = 0;
+    let pending = 0;
+    let processing = 0;
+    let completed = 0;
+    for (const p of filteredProjects) {
+      if (p.status === 'Completed' || p.status === 'Dispatched') {
+        completed += 1;
+      } else if (p.deliveryDate && p.deliveryDate < today) {
+        delayed += 1;
+      } else if (p.status === 'Draft' || p.status === 'Confirmed') {
+        pending += 1;
+      } else {
+        processing += 1;
+      }
+    }
+    return [
+      { name: 'Delayed', value: delayed, color: '#B91C1C' },
+      { name: 'Pending', value: pending, color: '#D97706' },
+      { name: 'Processing', value: processing, color: '#8B3DFF' },
+      { name: 'Completed', value: completed, color: '#15803D' },
+    ];
+  }, [filteredProjects, today]);
+
+  const nonZeroStatusData = orderStatusData.filter((d) => d.value > 0);
+
+  // Production / Financials Trend Chart
+  const trendSeries = useMemo(() => {
     const map = new Map<string, { month: string; Revenue: number; Cost: number; Profit: number }>();
     const months = ['Sep', 'Oct', 'Nov', 'Dec'];
     for (const m of months) {
@@ -116,9 +172,15 @@ export const HomePage: React.FC = () => {
     for (const p of filteredProjects) {
       const f = computeProjectFinancials(p, state);
       const monthIdx = new Date(p.date).getMonth();
-      const label = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIdx] || 'Dec';
+      const label =
+        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIdx] || 'Dec';
       const existing = map.get(label) || { month: label, Revenue: 0, Cost: 0, Profit: 0 };
-      const cost = f.actualConsumedMaterialCost + f.jobWorkFees + f.pieceRateLabor + f.directExpenses + f.allocatedOverhead;
+      const cost =
+        f.actualConsumedMaterialCost +
+        f.jobWorkFees +
+        f.pieceRateLabor +
+        f.directExpenses +
+        f.allocatedOverhead;
       existing.Revenue += Math.round(f.revenueExGst);
       existing.Cost += Math.round(cost);
       existing.Profit += Math.round(f.netProfit);
@@ -127,30 +189,25 @@ export const HomePage: React.FC = () => {
     return Array.from(map.values());
   }, [filteredProjects, state]);
 
-  const productMix = useMemo(() => {
-    const totals: Record<string, number> = { Tracksuits: 0, Uniforms: 0, 'T-Shirts': 0, Custom: 0 };
-    const productMap = new Map(state.products.map((p) => [p.id, p]));
-    for (const p of filteredProjects) {
-      for (const l of p.products) {
-        const line = productMap.get(l.productId)?.line || 'Custom';
-        totals[line] = (totals[line] || 0) + l.totalUnits;
-      }
-    }
-    return Object.entries(totals)
-      .filter(([, value]) => value > 0)
-      .map(([name, value]) => ({ name, value }));
-  }, [filteredProjects, state.products]);
-
   const lowStockItems = useMemo(
-    () =>
-      state.inventory.filter(
-        (i) => getItemStockStatus(i) !== 'In Stock'
-      ),
+    () => state.inventory.filter((i) => getItemStockStatus(i) !== 'In Stock'),
     [state.inventory]
   );
 
   const clientMap = new Map(state.clients.map((c) => [c.id, c]));
-  const today = todayISO();
+
+  const ordersAtRisk = useMemo(() => {
+    return filteredProjects
+      .map((p) => {
+        const f = computeProjectFinancials(p, state);
+        const isOverdue = p.status !== 'Completed' && p.status !== 'Dispatched' && p.deliveryDate && p.deliveryDate < today;
+        const reasons: string[] = [];
+        if (isOverdue) reasons.push(`Due ${p.deliveryDate}`);
+        if (f.hasOverWastage) reasons.push(`Over-wastage ${f.wastagePct.toFixed(1)}%`);
+        return { project: p, fin: f, reasons };
+      })
+      .filter((x) => x.reasons.length > 0);
+  }, [filteredProjects, state, today]);
 
   // Infographic Data: Where Every ₹100 Goes
   const moneyBreakdown = useMemo(() => {
@@ -160,15 +217,15 @@ export const HomePage: React.FC = () => {
     const overhead = metrics.fin.reduce((s, f) => s + f.directExpenses + f.allocatedOverhead, 0);
     const profit = Math.max(0, metrics.netProfit);
     return [
-      { label: 'Cloth & Materials', value: stdMat, color: '#0A84FF' },
-      { label: 'Fees & Tailoring', value: feesLabor, color: '#0EA5E9' },
+      { label: 'Cloth & Materials', value: stdMat, color: '#8B3DFF' },
+      { label: 'Fees & Tailoring', value: feesLabor, color: '#D97706' },
       { label: 'Expenses & Overhead', value: overhead, color: '#64748B' },
-      { label: 'Wastage Loss', value: wastage, color: '#E11D48' },
-      { label: 'Profit Kept', value: profit, color: '#34C759' },
+      { label: 'Wastage Loss', value: wastage, color: '#B91C1C' },
+      { label: 'Profit Kept', value: profit, color: '#15803D' },
     ];
   }, [metrics]);
 
-  // Infographic Data: 9-Stage Pipeline
+  // 9-Stage Production Flow
   const pipelineStats = useMemo(() => {
     const counts = MANUFACTURING_STAGES.map((s) => ({
       name: s.name,
@@ -198,57 +255,296 @@ export const HomePage: React.FC = () => {
   }, [state.projects, state.employees, today]);
 
   const totalStages = pipelineStats.reduce((s, c) => s + c.done + c.active + c.overdue, 0);
-  const onTimePct = totalStages > 0 ? ((totalStages - pipelineStats.reduce((s, c) => s + c.overdue, 0)) / totalStages) * 100 : 100;
+  const onTimePct =
+    totalStages > 0
+      ? ((totalStages - pipelineStats.reduce((s, c) => s + c.overdue, 0)) / totalStages) * 100
+      : 100;
   const healthyStockPct =
     state.inventory.length > 0
       ? ((state.inventory.length - lowStockItems.length) / state.inventory.length) * 100
       : 100;
 
+  const topSteps = [
+    { label: 'Customer order', value: `${filteredProjects.length}`, unit: 'orders', icon: ClipboardList, bg: '#FEF2F2', color: '#B91C1C', to: '/projects' },
+    { label: 'BOM', value: `${state.products.length}`, unit: 'styles', icon: Layers, bg: '#F5F3FF', color: '#7C3AED', to: '/products' },
+    { label: 'Cutting', value: metrics.cutTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Scissors, bg: '#FFFBEB', color: '#D97706', to: '/ops?tab=racks' },
+    { label: 'Sewing', value: metrics.sewnTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Shirt, bg: '#EFF6FF', color: '#2563EB', to: '/ops?tab=terminal' },
+    { label: 'QC', value: metrics.qcPassedTotal.toLocaleString('en-IN'), unit: 'passed', icon: ShieldCheck, bg: '#FDF2F8', color: '#BE185D', to: '/reports' },
+    { label: 'Packing', value: metrics.packedTotal.toLocaleString('en-IN'), unit: 'pcs', icon: Package, bg: '#ECFDF5', color: '#15803D', to: '/store' },
+    { label: 'Dispatch', value: metrics.dispatchedTotal.toLocaleString('en-IN'), unit: 'sent', icon: Truck, bg: '#F1F5F9', color: '#334155', to: '/ops?tab=dispatch' },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Greeting & Period Pills */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.08em] text-brass-dark font-medium">
-            Factory Overview
-          </p>
-          <h1 className="font-serif text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-navy leading-tight mt-0.5">
-            Good morning, {state.settings.brandName}
-          </h1>
-          <p className="text-sm text-slate-muted mt-1">
-            Tracksuits, Uniforms &amp; Polo T-Shirts — live costing, cloth averages, and Google Sheet sync.
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 touch-scroll-x pb-1">
+    <div className="space-y-5">
+      {/* Top Horizontal Pipeline Flow Strip (TextileFlow MFG style!) */}
+      <div className="flex items-center gap-2 touch-scroll-x pb-1">
+        {topSteps.map((step, idx) => {
+          const Icon = step.icon;
+          return (
+            <React.Fragment key={step.label}>
+              <button
+                type="button"
+                onClick={() => navigate(step.to)}
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-border-warm hover:border-navy/30 shadow-card transition shrink-0 min-w-[162px] text-left"
+              >
+                <span
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: step.bg, color: step.color }}
+                >
+                  <Icon className="w-4 h-4" />
+                </span>
+                <div>
+                  <div className="text-[11px] font-medium text-slate-subtle leading-tight">
+                    {step.label}
+                  </div>
+                  <div className="text-[15px] font-bold text-slate-ink tabular-nums leading-tight mt-0.5">
+                    {step.value}{' '}
+                    <span className="text-[12px] font-normal text-slate-muted">{step.unit}</span>
+                  </div>
+                </div>
+              </button>
+              {idx < topSteps.length - 1 && (
+                <ChevronRight className="w-4 h-4 text-slate-subtle/60 shrink-0" />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+
+      {/* Period Selector & Quick CTA */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 touch-scroll-x">
           {PERIODS.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition min-h-[34px] ${
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition min-h-[32px] ${
                 period === p
                   ? 'bg-navy text-white shadow-sm'
-                  : 'bg-white border border-border-warm text-slate-muted hover:text-navy'
+                  : 'bg-white border border-border-warm text-slate-muted hover:text-slate-ink'
               }`}
             >
               {p}
             </button>
           ))}
         </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => navigate('/bills')}>
+            Log Bill / Expense
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => navigate('/projects/new')}>
+            <Plus className="w-3.5 h-3.5" /> New Project (₹)
+          </Button>
+        </div>
       </div>
 
-      {/* Row 1: Operational Baseline */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Signature 2/3 + 1/3 Row: Production Trend & Order Status Donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-[17px] font-bold text-slate-ink">Production &amp; Revenue Trend</h2>
+              <p className="text-xs text-slate-subtle mt-0.5">
+                Revenue (INR ₹) · Actual Cost · Net Profit (wastage already included, zero double-counting)
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-sage-text bg-sage-bg px-2.5 py-1 rounded-full shrink-0">
+              <TrendingUp className="w-3.5 h-3.5" />
+              {metrics.netMarginPct.toFixed(1)}% margin
+            </span>
+          </div>
+          <div className="h-[250px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trendSeries} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="tfPurpleFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8B3DFF" stopOpacity={0.18} />
+                    <stop offset="95%" stopColor="#9E2A3B" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#EFE6E8" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#84767A' }} axisLine={false} tickLine={false} />
+                <YAxis
+                  tick={{ fontSize: 11, fill: '#84767A' }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(v) => formatINRCompact(v)}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: '1px solid #EDE5E6',
+                    fontSize: 12,
+                    background: '#FFFFFF',
+                  }}
+                  formatter={(v: number) => [formatINR(v, 0), '']}
+                />
+                <Area type="monotone" dataKey="Revenue" stroke="#8B3DFF" strokeWidth={2.5} fill="url(#tfPurpleFill)" />
+                <Area type="monotone" dataKey="Cost" stroke="#D97706" strokeWidth={2.2} fill="none" />
+                <Area type="monotone" dataKey="Profit" stroke="#64748B" strokeWidth={2} strokeDasharray="4 4" fill="none" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col">
+          <h2 className="text-[17px] font-bold text-slate-ink">Order Status</h2>
+          <p className="text-xs text-slate-subtle mt-0.5 mb-2">
+            Distribution across {filteredProjects.length} orders
+          </p>
+          <div className="h-[195px] w-full flex-1 flex items-center justify-center">
+            {nonZeroStatusData.length === 0 ? (
+              <div className="text-center text-xs text-slate-subtle px-4">
+                No orders yet.<br />Click <strong>New Project (₹)</strong> to start.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={nonZeroStatusData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={56}
+                    outerRadius={82}
+                    paddingAngle={3}
+                  >
+                    {nonZeroStatusData.map((entry, idx) => (
+                      <Cell key={idx} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{ borderRadius: 10, border: '1px solid #EDE5E6', fontSize: 12 }}
+                    formatter={(val: number) => [`${val} orders`, '']}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 border-t border-border-warm">
+            {orderStatusData.map((entry) => (
+              <span key={entry.name} className="inline-flex items-center gap-1.5 text-xs text-slate-muted">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: entry.color }} />
+                {entry.name} <strong className="text-slate-ink tabular-nums">{entry.value}</strong>
+              </span>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* Signature 1/2 + 1/2 Row: Recent Buyer Orders & Orders at Risk */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="text-[16px] font-bold text-slate-ink">Recent Buyer Orders</h2>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/projects')}>
+              View all <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          {filteredProjects.length === 0 ? (
+            <p className="text-sm text-slate-subtle py-6 text-center">
+              No buyer orders recorded yet. Everything starts fresh at ₹0.
+            </p>
+          ) : (
+            <div className="divide-y divide-border-warm">
+              {filteredProjects.slice(0, 5).map((p) => {
+                const f = computeProjectFinancials(p, state);
+                const client = clientMap.get(p.clientId);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => navigate(`/projects/${p.id}`)}
+                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas px-2 -mx-2 rounded-xl transition min-h-[54px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-slate-ink">{p.code}</span>
+                        <Badge tone={p.status === 'Completed' ? 'sage' : p.status === 'Draft' ? 'linen' : 'brass'}>
+                          {p.status}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-slate-subtle truncate mt-0.5">
+                        {client?.name || 'Client'} · {f.totalUnits.toLocaleString('en-IN')} pcs
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className="text-sm font-bold text-slate-ink">{formatINRCompact(f.revenueExGst)}</div>
+                      <div className={`text-[11px] font-medium ${f.netProfit >= 0 ? 'text-sage-text' : 'text-terracotta-text'}`}>
+                        {f.netMarginPct.toFixed(1)}% margin
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="text-[16px] font-bold text-slate-ink flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-ochre-text" />
+              Orders at Risk &amp; Stock Alerts
+            </h2>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/store')}>
+              Store <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          {ordersAtRisk.length === 0 && lowStockItems.length === 0 ? (
+            <div className="flex items-center gap-2.5 text-sm text-sage-text bg-sage-bg border border-sage-border rounded-xl p-4">
+              <PackageCheck className="w-5 h-5 shrink-0" />
+              No overdue orders, over-wastage alerts, or low-stock warnings right now.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {ordersAtRisk.slice(0, 3).map(({ project, reasons }) => (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => navigate(`/projects/${project.id}`)}
+                  className="w-full flex items-center justify-between gap-3 rounded-xl border border-terracotta-border bg-terracotta-bg/60 px-3.5 py-2.5 text-left"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-ink truncate">{project.code}</div>
+                    <div className="text-[11px] text-terracotta-text">{reasons.join(' · ')}</div>
+                  </div>
+                  <Badge tone="terracotta">Risk</Badge>
+                </button>
+              ))}
+              {lowStockItems.slice(0, 3).map((item) => {
+                const rem = getItemRemainingStock(item);
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-ochre-border bg-ochre-bg/60 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-slate-ink truncate">{item.name}</div>
+                      <div className="text-[11px] text-ochre-text">
+                        Reorder at {item.reorderLevel} {item.unit}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-semibold text-terracotta-text tabular-nums">
+                        {formatQty(rem)} {item.unit}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* INR Financial KPI Summary Row */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <StatCard
-          label="Active / Total Projects"
-          value={`${metrics.activeProjects} / ${filteredProjects.length}`}
-          sublabel="Orders in pipeline"
+          label="Order Value (INR)"
+          value={formatINRCompact(metrics.orderValue)}
+          sublabel={formatINR(metrics.orderValue, 0)}
           tone="navy"
-        />
-        <StatCard
-          label="Total Units"
-          value={metrics.totalUnits.toLocaleString('en-IN')}
-          sublabel="Sets & pieces"
         />
         <StatCard
           label="Fabric Required"
@@ -256,63 +552,35 @@ export const HomePage: React.FC = () => {
           sublabel="BOM baseline"
         />
         <StatCard
-          label="Order Value"
-          value={formatINRCompact(metrics.orderValue)}
-          sublabel={formatINR(metrics.orderValue, 0)}
-          tone="navy"
-        />
-        <StatCard
-          label="Active Clients"
-          value={`${metrics.activeClients}`}
-          sublabel="Across states"
-        />
-        <StatCard
-          label="Avg Order Value"
-          value={formatINRCompact(metrics.avgOrderValue)}
-          sublabel="Per project"
-        />
-      </div>
-
-      {/* Row 2: Factory Money */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard
-          label="Expenses & Product Fees"
+          label="Expenses & Job Fees"
           value={formatINRCompact(metrics.totalFeesAndExp)}
-          sublabel="Direct, overhead & job-work"
+          sublabel="Direct & overhead"
         />
         <StatCard
-          label="Wastage Loss"
+          label="Wastage Loss (₹)"
           value={formatINRCompact(metrics.totalWastage)}
-          sublabel={`${metrics.wastagePct.toFixed(1)}% of material consumed`}
+          sublabel={`${metrics.wastagePct.toFixed(1)}% of material`}
           tone={metrics.wastagePct > state.settings.wastageAlertThresholdPct ? 'terracotta' : 'ochre'}
-          icon={<AlertTriangle className="w-4 h-4" />}
         />
         <StatCard
-          label="Pending Bills & Salaries"
+          label="Pending Bills & Pay"
           value={formatINRCompact(metrics.pendingBillsAndSalaries)}
-          sublabel="After deductions & advances"
+          sublabel="After deductions"
           tone="ochre"
         />
-        <StatCard
-          label="Net Profit / Loss"
-          value={formatINRCompact(metrics.netProfit)}
-          sublabel={`${metrics.netMarginPct.toFixed(1)}% net margin`}
-          tone={metrics.netProfit >= 0 ? 'sage' : 'terracotta'}
-          icon={<TrendingUp className="w-4 h-4" />}
-        />
       </div>
 
-      {/* Easy-to-Read Infographics Section */}
+      {/* Infographics Section */}
       <MoneyFlowInfographic
         title="Where Every ₹100 of Sales Goes"
-        subtitle="Simple breakdown of material, tailoring, overhead, wastage, and profit you keep."
+        subtitle="Simple breakdown of cloth, tailoring, overhead, wastage, and profit you keep."
         total={metrics.orderValue}
         segments={moneyBreakdown}
       />
 
       <PipelineInfographic
         title="9-Stage Factory Production Flow"
-        subtitle="Live view across all active orders — tap any stage to open deadlines & send WhatsApp reminders."
+        subtitle="Tap any stage to open deadlines & send WhatsApp reminders."
         steps={pipelineStats}
         onStepClick={() => navigate('/tasks')}
       />
@@ -321,217 +589,21 @@ export const HomePage: React.FC = () => {
         <GaugeCard
           label="Stages On Schedule"
           percent={onTimePct}
-          sublabel={`${pipelineStats.reduce((s, c) => s + c.overdue, 0)} overdue stage tasks`}
-          color={onTimePct >= 80 ? '#34C759' : '#E11D48'}
+          sublabel={`${pipelineStats.reduce((s, c) => s + c.overdue, 0)} overdue tasks`}
+          color={onTimePct >= 80 ? '#15803D' : '#B91C1C'}
         />
         <GaugeCard
           label="Store Stock Health"
           percent={healthyStockPct}
-          sublabel={`${lowStockItems.length} of ${state.inventory.length} items need reorder`}
-          color={healthyStockPct >= 85 ? '#34C759' : '#D97706'}
+          sublabel={`${lowStockItems.length} of ${state.inventory.length} need reorder`}
+          color={healthyStockPct >= 85 ? '#15803D' : '#D97706'}
         />
         <GaugeCard
           label="Net Profit Margin"
           percent={Math.max(0, metrics.netMarginPct)}
-          sublabel={`Target 20%+ • Currently ${metrics.netMarginPct.toFixed(1)}%`}
-          color={metrics.netMarginPct >= 20 ? '#34C759' : '#0A84FF'}
+          sublabel={`Target 20%+ • Now ${metrics.netMarginPct.toFixed(1)}%`}
+          color={metrics.netMarginPct >= 20 ? '#15803D' : '#8B3DFF'}
         />
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2">
-          <div className="flex items-start justify-between gap-2 mb-4">
-            <div>
-              <h2 className="font-serif text-lg font-medium text-navy">
-                Revenue vs. Actual Cost vs. Net Profit
-              </h2>
-              <p className="text-xs text-slate-muted mt-0.5">
-                All figures ex-GST; wastage is already included inside Actual Cost (zero double-counting).
-              </p>
-            </div>
-          </div>
-          <div className="h-[260px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlySeries} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.18} />
-                    <stop offset="95%" stopColor="#0A84FF" stopOpacity={0.01} />
-                  </linearGradient>
-                  <linearGradient id="profFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#34C759" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#34C759" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v) => formatINRCompact(v)}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 14,
-                    border: '1px solid rgba(255,255,255,0.9)',
-                    fontSize: 12,
-                    background: 'rgba(255,255,255,0.92)',
-                    backdropFilter: 'blur(12px)',
-                  }}
-                  formatter={(v: number) => [formatINR(v, 0), '']}
-                />
-                <Area type="monotone" dataKey="Revenue" stroke="#0A84FF" strokeWidth={2.5} fill="url(#revFill)" />
-                <Area type="monotone" dataKey="Cost" stroke="#0EA5E9" strokeWidth={2} fill="none" strokeDasharray="4 3" />
-                <Area type="monotone" dataKey="Profit" stroke="#34C759" strokeWidth={2.5} fill="url(#profFill)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card className="flex flex-col">
-          <h2 className="font-serif text-lg font-medium text-navy">Product Mix</h2>
-          <p className="text-xs text-slate-muted mt-0.5 mb-2">Units ordered across garment lines</p>
-          <div className="h-[190px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={productMix}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={52}
-                  outerRadius={78}
-                  paddingAngle={3}
-                >
-                  {productMix.map((_, idx) => (
-                    <Cell key={idx} fill={MIX_COLORS[idx % MIX_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{ borderRadius: 10, border: '1px solid #E7E2DA', fontSize: 12 }}
-                  formatter={(val: number) => [`${val.toLocaleString('en-IN')} units`, '']}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="space-y-2 mt-2 pt-3 border-t border-border-warm">
-            {productMix.map((entry, idx) => (
-              <div key={entry.name} className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-slate-ink">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ background: MIX_COLORS[idx % MIX_COLORS.length] }}
-                  />
-                  {entry.name}
-                </span>
-                <span className="font-medium tabular-nums text-navy">
-                  {entry.value.toLocaleString('en-IN')} units
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      {/* Bottom Grid: Project Health & Low Stock Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 className="font-serif text-lg font-medium text-navy">Project Health</h2>
-              <p className="text-xs text-slate-muted">Tap any project to inspect averages &amp; P&amp;L</p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/projects')}>
-              View all <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-          <div className="divide-y divide-border-warm">
-            {filteredProjects.map((p) => {
-              const f = computeProjectFinancials(p, state);
-              const client = clientMap.get(p.clientId);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => navigate(`/projects/${p.id}`)}
-                  className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas/80 px-2 -mx-2 rounded-lg transition min-h-[56px]"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-navy">{p.code}</span>
-                      {f.hasOverWastage && <Badge tone="terracotta">Over-Wastage</Badge>}
-                      {!f.hasOverWastage && f.grossMarginPct >= 20 && <Badge tone="sage">Healthy</Badge>}
-                    </div>
-                    <div className="text-xs text-slate-muted truncate mt-0.5">
-                      {client?.name} • {f.totalUnits} units
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <div className={`text-sm font-semibold ${f.netProfit >= 0 ? 'text-sage-text' : 'text-terracotta-text'}`}>
-                      {formatINRCompact(f.netProfit)}
-                    </div>
-                    <div className="text-[11px] text-slate-subtle">
-                      {f.netMarginPct.toFixed(1)}% margin
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 className="font-serif text-lg font-medium text-navy">Low Stock &amp; Packing Alerts</h2>
-              <p className="text-xs text-slate-muted">Reorder trims &amp; polybags before packing halts</p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/store')}>
-              Open Store <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-          {lowStockItems.length === 0 ? (
-            <div className="flex items-center gap-2.5 text-sm text-sage-text bg-sage-bg border border-sage-border rounded-[12px] p-4">
-              <PackageCheck className="w-5 h-5 shrink-0" />
-              All fabrics, trims, and packing materials are comfortably above reorder levels.
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {lowStockItems.map((item) => {
-                const rem = getItemRemainingStock(item);
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-[12px] border border-ochre-border bg-ochre-bg/60 px-3.5 py-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-ink truncate">{item.name}</div>
-                      <div className="text-[11px] text-ochre-text mt-0.5">
-                        {item.sku} • Reorder at {item.reorderLevel} {item.unit}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-sm font-semibold text-terracotta-text tabular-nums">
-                        {formatQty(rem)} {item.unit}
-                      </div>
-                      <Badge tone="terracotta">Low Stock</Badge>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mt-4 pt-3 border-t border-border-warm flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={() => navigate('/projects/new')}>
-              <Plus className="w-3.5 h-3.5" /> New Order / Project
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => navigate('/bills')}>
-              Log Bill / Expense
-            </Button>
-          </div>
-        </Card>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { Clock, LogOut } from 'lucide-react';
 import { ERPProvider } from '@/store/useERPStore';
 import { AuthProvider, useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { AppSidebar } from '@/components/layout/AppSidebar';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { SyncStatusDrawer } from '@/components/layout/SyncStatusPill';
 import { GlobalSearchModal } from '@/components/layout/GlobalSearchModal';
@@ -68,6 +69,7 @@ const AppShell: React.FC = () => {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -96,8 +98,15 @@ const AppShell: React.FC = () => {
   const canManageAll = isAdminOrAccountant(currentUser.role);
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-canvas text-slate-ink">
+    <div className="min-h-[100dvh] bg-canvas text-slate-ink lg:pl-[252px] flex flex-col">
+      <AppSidebar
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenSync={() => setSyncOpen(true)}
+      />
+
       <AppHeader
+        onOpenMenu={() => setMobileMenuOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenSync={() => setSyncOpen(true)}
         onOpenAssistant={() => setAssistantOpen(true)}
@@ -105,7 +114,7 @@ const AppShell: React.FC = () => {
         onOpenGuide={() => setGuideOpen(true)}
       />
 
-      <main className="flex-1 w-full max-w-[1360px] mx-auto pt-5 safe-main">
+      <main className="flex-1 w-full max-w-[1440px] mx-auto pt-5 safe-main">
         {canManageAll ? (
           <Routes>
             <Route path="/" element={<HomePage />} />

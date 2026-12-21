@@ -1,190 +1,141 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, LogOut, Moon, Plus, Search, Settings, Sparkles, Sun } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Bell, BookOpen, Factory, Menu, Moon, Search, Sparkles, Sun } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
 import { SyncStatusPill } from '@/components/layout/SyncStatusPill';
-import { cn } from '@/lib/format';
-
-const ADMIN_NAV_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/ops', label: 'Ops' },
-  { to: '/tasks', label: 'Tasks' },
-  { to: '/products', label: 'Products' },
-  { to: '/store', label: 'Materials' },
-  { to: '/bills', label: 'Bills' },
-  { to: '/hr', label: 'HR' },
-  { to: '/reports', label: 'Reports' },
-];
-
-const WORKER_NAV_ITEMS = [
-  { to: '/tasks', label: 'My Tasks' },
-  { to: '/products', label: 'Products' },
-  { to: '/store', label: 'Materials' },
-];
+import { getActiveHeaderTitle } from '@/components/layout/AppSidebar';
 
 export const AppHeader: React.FC<{
+  onOpenMenu: () => void;
   onOpenSearch: () => void;
   onOpenSync: () => void;
   onOpenAssistant: () => void;
   onOpenNotifications: () => void;
   onOpenGuide: () => void;
-}> = ({ onOpenSearch, onOpenSync, onOpenAssistant, onOpenNotifications, onOpenGuide }) => {
+}> = ({
+  onOpenMenu,
+  onOpenSearch,
+  onOpenSync,
+  onOpenAssistant,
+  onOpenNotifications,
+  onOpenGuide,
+}) => {
   const { state, updateSettings } = useERP();
-  const { currentUser, signOut } = useAuth();
-  const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const location = useLocation();
   const isDark = state.settings.theme === 'dark';
   const canManageAll = isAdminOrAccountant(currentUser?.role);
-  const navItems = canManageAll ? ADMIN_NAV_ITEMS : WORKER_NAV_ITEMS;
+  const title = getActiveHeaderTitle(location.pathname, location.search);
+
+  const initials = (currentUser?.fullName || 'AD')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/70 bg-white/65 backdrop-blur-2xl shadow-[0_1px_12px_rgba(15,23,42,0.04)] safe-header flex items-end pb-2.5 no-print">
-      <div className="max-w-[1360px] mx-auto w-full flex items-center justify-between gap-3">
-        {/* Brand Wordmark */}
-        <NavLink to="/" className="flex items-center gap-2.5 shrink-0 group">
-          <span className="w-8 h-8 rounded-[9px] bg-navy flex items-center justify-center text-canvas font-serif font-semibold text-base shadow-sm relative">
-            {state.settings.brandName.charAt(0).toUpperCase()}
-            <span className="absolute bottom-[5px] left-[7px] right-[7px] h-[2px] bg-brass rounded-full" />
-          </span>
-          <div className="flex flex-col leading-none">
-            <span className="font-serif text-[18px] font-semibold tracking-[-0.02em] text-navy">
-              {state.settings.brandName}
-            </span>
-            <span className="text-[10px] tracking-[0.06em] uppercase text-slate-subtle hidden sm:block mt-0.5">
-              Atelier Ledger
+    <header className="sticky top-0 z-30 border-b border-border-warm bg-white/90 backdrop-blur-xl safe-header flex items-end pb-2.5 no-print">
+      <div className="w-full flex items-center justify-between gap-3">
+        {/* Left: Hamburger (mobile) + Page Section Title + Company Pill */}
+        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-border-warm bg-canvas text-slate-ink shrink-0"
+            aria-label="Open menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <div className="flex items-center gap-2 min-w-0">
+            <Factory className="w-4 h-4 text-navy hidden sm:block shrink-0" />
+            <span className="text-[14px] sm:text-[15px] font-bold text-slate-ink truncate">
+              {title}
             </span>
           </div>
-        </NavLink>
+          <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-canvas border border-border-warm text-[11px] font-medium text-slate-muted shrink-0">
+            <span className="w-4 h-4 rounded-full bg-navy-soft text-navy text-[9px] font-bold inline-flex items-center justify-center">
+              ₹
+            </span>
+            {state.settings.brandName}
+          </span>
+        </div>
 
-        {/* Center Desktop Navigation — Role-Based */}
-        <nav className="hidden lg:flex items-center gap-0.5 shrink-0" aria-label="Main navigation">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                cn(
-                  'relative px-2.5 py-1.5 text-[13px] font-medium rounded-full transition min-h-[36px] flex items-center whitespace-nowrap',
-                  isActive
-                    ? 'text-navy bg-navy-soft/70'
-                    : 'text-slate-muted hover:text-navy hover:bg-linen/70'
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span>{item.label}</span>
-                  {isActive && (
-                    <span className="absolute bottom-[3px] left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-brass" />
-                  )}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        {/* Center: Prominent Global Search / Jump Bar (TextileFlow style!) */}
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          className="flex-1 max-w-[440px] h-10 rounded-full border border-border-strong/70 bg-[#FAF6F6] hover:bg-white hover:border-navy/40 px-3.5 flex items-center gap-2.5 text-left transition shadow-inner shadow-black/[0.01] min-w-[40px]"
+          aria-label="Search or jump to any module, order, material, bill, or action"
+        >
+          <Search className="w-4 h-4 text-navy shrink-0" />
+          <span className="text-[13px] text-slate-subtle truncate flex-1 hidden sm:inline">
+            Search or jump to any project, PO, material, GST, action…
+          </span>
+          <span className="text-[13px] text-slate-subtle truncate flex-1 sm:hidden">
+            Search…
+          </span>
+          <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white border border-border-warm text-[10px] font-semibold text-navy shrink-0">
+            ⌘K
+          </kbd>
+        </button>
 
-        {/* Right Utility Actions */}
+        {/* Right: Guide, Assistant, Sync, Theme, Bell, User Avatar */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="hidden xl:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border-warm bg-white hover:bg-linen text-xs font-medium text-slate-ink transition whitespace-nowrap"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-slate-subtle" />
+            Project Guide
+          </button>
+
           {canManageAll && (
             <button
               type="button"
               onClick={onOpenAssistant}
-              className="inline-flex items-center gap-1.5 min-h-[36px] rounded-full border border-brass/35 bg-brass-soft px-3 text-xs font-medium text-brass-dark hover:bg-brass/20 transition whitespace-nowrap"
-              aria-label="Open Assistant"
-              title="Ask Factory Assistant"
+              className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-brass/30 bg-brass-soft text-brass-dark hover:bg-brass/20 transition"
+              title="Factory AI Assistant"
+              aria-label="Factory AI Assistant"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Assistant</span>
+              <Sparkles className="w-4 h-4" />
             </button>
           )}
 
-          {canManageAll && <SyncStatusPill onOpenDrawer={onOpenSync} />}
-
-          {!canManageAll && currentUser && (
-            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-soft text-navy">
-              Worker View • {currentUser.role}
-            </span>
+          {canManageAll && (
+            <div className="hidden 2xl:block">
+              <SyncStatusPill onOpenDrawer={onOpenSync} />
+            </div>
           )}
 
           <button
             type="button"
-            onClick={onOpenSearch}
-            className="inline-flex items-center justify-center min-h-[34px] min-w-[34px] rounded-full border border-border-warm bg-white px-2 text-xs text-slate-muted hover:text-navy hover:border-border-strong transition shrink-0"
-            aria-label="Search"
-            title="Search (Ctrl+K)"
+            onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-border-warm bg-white text-slate-muted hover:text-slate-ink transition"
+            title={isDark ? 'Switch to Light Rose-Ivory Theme' : 'Switch to Dark Glass Theme'}
+            aria-label="Toggle Theme"
           >
-            <Search className="w-3.5 h-3.5" />
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
-            aria-label="Notifications"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-border-warm bg-white text-slate-muted hover:text-slate-ink transition relative"
             title="Alerts & Notifications"
+            aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            className="hidden 2xl:inline-flex items-center justify-center min-h-[34px] min-w-[34px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
-            aria-label="Quick Guide"
-            title="Quick Factory Guide"
+          <span
+            className="w-9 h-9 rounded-full bg-navy-soft text-navy text-xs font-bold inline-flex items-center justify-center border border-navy/15 shrink-0"
+            title={currentUser ? `${currentUser.fullName} (${currentUser.role})` : 'Owner'}
           >
-            <BookOpen className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
-            className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
-            aria-label="Toggle Light / Dark Glass Theme"
-            title={isDark ? 'Switch to Crisp iOS Liquid Glass (Light)' : 'Switch to Midnight FlowSense Glass (Dark)'}
-          >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          {canManageAll && (
-            <button
-              type="button"
-              onClick={() => navigate('/settings')}
-              className="hidden sm:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
-              aria-label="Settings"
-              title="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          )}
-
-          {currentUser && (
-            <button
-              type="button"
-              onClick={async () => {
-                await signOut();
-                navigate('/login');
-              }}
-              className="hidden sm:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-terracotta-text hover:border-terracotta-border transition"
-              aria-label="Sign Out"
-              title={`Sign out (${currentUser.fullName})`}
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          )}
-
-          {canManageAll && (
-            <button
-              type="button"
-              onClick={() => navigate('/projects/new')}
-              className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] rounded-full bg-navy hover:bg-navy-hover text-white px-4 text-xs font-medium shadow-sm transition whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              New Project
-            </button>
-          )}
+            {initials}
+          </span>
         </div>
       </div>
     </header>
