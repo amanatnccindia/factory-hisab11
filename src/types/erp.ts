@@ -1,0 +1,436 @@
+export type UnitType = 'meters' | 'kg' | 'rolls' | 'pcs' | 'sets' | 'cones' | 'boxes';
+
+export type ItemGroup = 'fabric' | 'trim' | 'packing';
+
+export type ManufacturingStageName =
+  | 'Designing'
+  | 'Sourcing'
+  | 'Transport to Factory'
+  | 'Cutting'
+  | 'Arranging & Patterns'
+  | 'Embroidery'
+  | 'Stitching'
+  | 'Finishing'
+  | 'Packaging';
+
+export type StageTaskStatus = 'Pending' | 'In Progress' | 'Done' | 'Skipped';
+
+export interface ProductStageTask {
+  id: string;
+  stage: ManufacturingStageName;
+  order: number;
+  required: boolean;
+  assignedEmployeeId?: string;
+  deadline: string;
+  status: StageTaskStatus;
+  lastReminderSentAt?: string;
+  notes?: string;
+}
+
+export type ProjectStatus =
+  | 'Draft'
+  | 'Confirmed'
+  | 'Cutting'
+  | 'Stitching'
+  | 'Finishing'
+  | 'Packing'
+  | 'Dispatched'
+  | 'Completed';
+
+export type GstMode = 'CGST+SGST' | 'IGST' | 'Ex-GST';
+
+export type OverheadAllocationRule = 'None' | 'Revenue Share' | 'Units';
+
+export type PaymentMode = 'UPI' | 'NEFT/RTGS' | 'Bank' | 'Cash' | 'Cheque';
+
+export type SyncDriverMode = 'demo' | 'supabase_edge' | 'apps_script';
+
+export type SyncSortDirection = 'asc' | 'desc';
+
+export type SyncJobStatus = 'pending' | 'synced' | 'failed';
+
+export type SyncTabName =
+  | 'Summary (CA View)'
+  | 'Master Ledger (All Events)'
+  | 'Projects & P&L'
+  | 'Inventory & Packing'
+  | 'Production & Averages'
+  | 'Bills & Vendor Payments'
+  | 'Expenses'
+  | 'Salaries & Karigar Wages'
+  | 'Missing Bills Schedule';
+
+export interface OrgSettings {
+  brandName: string;
+  companyLegalName: string;
+  gstin: string;
+  address: string;
+  phone: string;
+  projectPrefix: string;
+  wastageAlertThresholdPct: number;
+  defaultOverheadRule: OverheadAllocationRule;
+  defaultGstRate: number;
+  dataMode: 'demo' | 'supabase';
+  theme?: 'light' | 'dark';
+}
+
+export interface SheetSyncConfig {
+  driverMode: SyncDriverMode;
+  sheetIdOrUrl: string;
+  appsScriptUrl: string;
+  syncSecret: string;
+  sortDirection: SyncSortDirection;
+  autoSyncOnSave: boolean;
+  lastSyncedAt: string | null;
+  status: 'idle' | 'syncing' | 'connected' | 'error';
+  lastMessage: string;
+}
+
+export interface SyncQueueItem {
+  id: string;
+  recordId: string;
+  targetTab: SyncTabName;
+  action: 'upsert' | 'delete' | 'full_resync';
+  summary: string;
+  status: SyncJobStatus;
+  retryCount: number;
+  lastError?: string;
+  createdAt: string;
+  syncedAt?: string;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  contactPerson: string;
+  phone: string;
+  state: string;
+  gstin: string;
+  defaultSalespersonId: string;
+  address?: string;
+}
+
+export interface Salesperson {
+  id: string;
+  name: string;
+  phone: string;
+  region: string;
+}
+
+export interface Vendor {
+  id: string;
+  name: string;
+  category: 'Fabric Supplier' | 'Trim & Packing' | 'Job-Work Karigar' | 'Transport / Misc';
+  phone: string;
+  gstin: string;
+  upiOrBank: string;
+  state: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  sku: string;
+  clothCode?: string;
+  quality?: string;
+  name: string;
+  group: ItemGroup;
+  unit: UnitType;
+  specOrSize: string;
+  openingQty: number;
+  inQty: number;
+  issuedQty: number;
+  returnedUsableQty: number;
+  scrapQty: number;
+  reorderLevel: number;
+  weightedAvgRate: number;
+  notes?: string;
+}
+
+export interface FabricRoll {
+  id: string;
+  inventoryItemId: string;
+  lotNo: string;
+  rollNo: string;
+  gsm: number;
+  shade: string;
+  qty: number;
+  unit: UnitType;
+  status: 'Available' | 'Partial' | 'Issued';
+  receivedDate: string;
+}
+
+export interface BOMLine {
+  id: string;
+  inventoryItemId: string;
+  group: ItemGroup;
+  qtyPerPiece: number;
+  unit: UnitType;
+  wastageAllowancePct: number;
+  notes?: string;
+}
+
+export interface ProductDefaultFee {
+  id: string;
+  operation: string;
+  ratePerPiece: number;
+}
+
+export interface ProductTemplate {
+  id: string;
+  code: string;
+  name: string;
+  line: 'Tracksuits' | 'Uniforms' | 'T-Shirts' | 'Custom';
+  unitLabel: 'set' | 'pc';
+  description: string;
+  imageUrl?: string;
+  designName?: string;
+  designNotes?: string;
+  defaultSaleRate: number;
+  bomLines: BOMLine[];
+  defaultFees: ProductDefaultFee[];
+}
+
+export interface SizeGrid {
+  XS: number;
+  S: number;
+  M: number;
+  L: number;
+  XL: number;
+  XXL: number;
+  Custom: number;
+}
+
+export interface ProjectProductLine {
+  id: string;
+  productId: string;
+  colorVariant: string;
+  sizes: SizeGrid;
+  totalUnits: number;
+  saleRate: number;
+  rateIncludesGst: boolean;
+  gstRatePct: number;
+  cutQty: number;
+  stitchedQty: number;
+  qcPassedQty: number;
+  rejectedQty: number;
+  salvageValuePerRejected: number;
+  packedQty: number;
+  dispatchedQty: number;
+  stageTasks?: ProductStageTask[];
+}
+
+export interface ProductionUsageEntry {
+  id: string;
+  date: string;
+  time: string;
+  projectId: string;
+  projectProductId: string;
+  inventoryItemId: string;
+  issuedQty: number;
+  usableReturnedQty: number;
+  explicitScrapQty: number;
+  notes?: string;
+}
+
+export interface StockMovement {
+  id: string;
+  date: string;
+  time: string;
+  inventoryItemId: string;
+  projectId?: string;
+  type: 'Opening' | 'Purchase In' | 'Issue' | 'Return Usable' | 'Scrap / Wastage' | 'Adjustment';
+  qty: number;
+  unitRate: number;
+  refNote: string;
+  loggedBy: string;
+}
+
+export interface BillLineItem {
+  id: string;
+  inventoryItemId?: string;
+  description: string;
+  qty: number;
+  unit: UnitType;
+  rate: number;
+  gstPct: number;
+}
+
+export interface BillDeduction {
+  id: string;
+  type:
+    | 'Cloth Supplied by Factory'
+    | 'Porter / Transport Paid'
+    | 'Debit Note'
+    | 'Advance Paid'
+    | 'Rate Dispute';
+  description: string;
+  qty?: number;
+  rate?: number;
+  amount: number;
+}
+
+export interface Bill {
+  id: string;
+  billNo: string;
+  date: string;
+  time: string;
+  dueDate: string;
+  vendorId: string;
+  projectId?: string;
+  category: 'Fabric' | 'Trims' | 'Packing' | 'Job-Work' | 'Transport' | 'Misc';
+  items: BillLineItem[];
+  deductions: BillDeduction[];
+  gstAmount: number;
+  receiptUrl?: string;
+  receiptName?: string;
+  notes?: string;
+  loggedBy: string;
+}
+
+export interface Payment {
+  id: string;
+  date: string;
+  time: string;
+  targetType: 'bill' | 'project_fee' | 'salary';
+  targetId: string;
+  projectId?: string;
+  vendorOrStaffName: string;
+  amount: number;
+  mode: PaymentMode;
+  refUtr: string;
+  notes?: string;
+}
+
+export interface ProjectFee {
+  id: string;
+  date: string;
+  time: string;
+  projectId: string;
+  projectProductId?: string;
+  vendorId: string;
+  operation: string;
+  qty: number;
+  rate: number;
+  flatOverride?: number;
+  billNo?: string;
+  receiptUrl?: string;
+  notes?: string;
+  loggedBy: string;
+}
+
+export interface Expense {
+  id: string;
+  date: string;
+  time: string;
+  category:
+    | 'Porter/Freight'
+    | 'Courier'
+    | 'Electricity'
+    | 'Rent'
+    | 'Machine Repair'
+    | 'Thread/Oil'
+    | 'Tea/Welfare'
+    | 'Misc';
+  description: string;
+  projectId?: string; // undefined = General Factory Overhead
+  projectProductId?: string;
+  stage?: ManufacturingStageName;
+  amount: number;
+  mode: PaymentMode;
+  billAvailable: boolean;
+  billNo?: string;
+  receiptUrl?: string;
+  loggedBy: string;
+}
+
+export interface Employee {
+  id: string;
+  name: string;
+  role: string;
+  payType: 'Fixed Monthly' | 'Piece-Rate Karigar' | 'Hybrid';
+  monthlySalary: number;
+  defaultPieceRate: number;
+  phone: string;
+  bankOrUpi: string;
+  active: boolean;
+}
+
+export interface SalaryRun {
+  id: string;
+  month: string; // e.g., '2026-12'
+  date: string;
+  time: string;
+  employeeId: string;
+  daysPresent: number;
+  workingDays: number;
+  leaves: number;
+  overtimeAmount: number;
+  bonusAmount: number;
+  advanceDeduction: number;
+  otherDeduction: number;
+  paidAmount: number;
+  mode?: PaymentMode;
+  refUtr?: string;
+  notes?: string;
+}
+
+export interface PieceRateLog {
+  id: string;
+  date: string;
+  time: string;
+  employeeId: string;
+  projectId: string;
+  projectProductId: string;
+  operation: string;
+  qty: number;
+  rate: number;
+  paidAmount: number;
+  mode?: PaymentMode;
+  refUtr?: string;
+  notes?: string;
+}
+
+export interface Project {
+  id: string;
+  code: string;
+  date: string;
+  time: string;
+  deliveryDate: string;
+  clientId: string;
+  salespersonId: string;
+  status: ProjectStatus;
+  gstMode: GstMode;
+  notes: string;
+  products: ProjectProductLine[];
+  createdBy: string;
+  updatedAt: string;
+}
+
+export interface ERPState {
+  settings: OrgSettings;
+  syncConfig: SheetSyncConfig;
+  syncQueue: SyncQueueItem[];
+  clients: Client[];
+  salespersons: Salesperson[];
+  vendors: Vendor[];
+  inventory: InventoryItem[];
+  fabricRolls: FabricRoll[];
+  products: ProductTemplate[];
+  projects: Project[];
+  productionUsage: ProductionUsageEntry[];
+  stockMovements: StockMovement[];
+  bills: Bill[];
+  payments: Payment[];
+  projectFees: ProjectFee[];
+  expenses: Expense[];
+  employees: Employee[];
+  salaryRuns: SalaryRun[];
+  pieceRateLogs: PieceRateLog[];
+}
+
+export interface ToastMessage {
+  id: string;
+  title: string;
+  description?: string;
+  tone: 'success' | 'warning' | 'error' | 'info';
+}
