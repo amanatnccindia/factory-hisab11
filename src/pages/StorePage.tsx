@@ -21,6 +21,8 @@ export const StorePage: React.FC = () => {
   const [niQuality, setNiQuality] = useState('');
   const [niGroup, setNiGroup] = useState<'fabric' | 'trim' | 'packing'>('fabric');
   const [niUnit, setNiUnit] = useState<'meters' | 'kg' | 'pcs' | 'boxes' | 'cones' | 'rolls'>('meters');
+  const [niAltUnit, setNiAltUnit] = useState('');
+  const [niFreight, setNiFreight] = useState('');
   const [niRate, setNiRate] = useState(150);
   const [niQty, setNiQty] = useState(100);
 
@@ -190,7 +192,15 @@ export const StorePage: React.FC = () => {
                         <td className="px-4 py-3 text-right tabular-nums font-semibold text-navy">
                           {formatQty(rem)} {i.unit}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums">₹{i.weightedAvgRate}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          <div>₹{i.weightedAvgRate}</div>
+                          {i.freightCostPerUnit ? (
+                            <div className="text-[10px] text-brass-dark">Landed ₹{i.weightedAvgRate + i.freightCostPerUnit}</div>
+                          ) : null}
+                          {i.altUnit ? (
+                            <div className="text-[10px] text-slate-subtle">Alt: {i.altUnit}</div>
+                          ) : null}
+                        </td>
                         <td className="px-4 py-3 text-right tabular-nums">{formatINR(getItemStockValue(i), 0)}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
@@ -352,6 +362,16 @@ export const StorePage: React.FC = () => {
               <input type="number" className="atelier-input tabular-nums" value={niRate} onChange={(e) => setNiRate(Number(e.target.value) || 0)} />
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="atelier-label">Alternate Unit (optional)</label>
+              <input className="atelier-input" placeholder="e.g. kg / cone / gross" value={niAltUnit} onChange={(e) => setNiAltUnit(e.target.value)} />
+            </div>
+            <div>
+              <label className="atelier-label">Freight / Unit (₹, landed)</label>
+              <input type="number" className="atelier-input tabular-nums" placeholder="0" value={niFreight} onChange={(e) => setNiFreight(e.target.value)} />
+            </div>
+          </div>
           <Button
             variant="primary"
             className="w-full"
@@ -364,6 +384,8 @@ export const StorePage: React.FC = () => {
                 name: niName.trim(),
                 group: niGroup,
                 unit: niUnit,
+                altUnit: niAltUnit.trim() || undefined,
+                freightCostPerUnit: Number(niFreight) || undefined,
                 specOrSize: niQuality.trim() || 'Standard',
                 openingQty: niQty,
                 inQty: 0,
@@ -377,6 +399,8 @@ export const StorePage: React.FC = () => {
               setNiName('');
               setNiClothCode('');
               setNiQuality('');
+              setNiAltUnit('');
+              setNiFreight('');
             }}
           >
             Save to Inventory

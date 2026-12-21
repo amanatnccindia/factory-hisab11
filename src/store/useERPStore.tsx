@@ -2,11 +2,14 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type {
   Bill,
   Client,
+  DispatchRecord,
   Employee,
   ERPState,
   Expense,
   FabricRoll,
+  HandoverRecord,
   InventoryItem,
+  MachineRecord,
   OrgSettings,
   Payment,
   PieceRateLog,
@@ -16,7 +19,10 @@ import type {
   Project,
   ProjectFee,
   ProjectStatus,
+  PurchaseOrderRecord,
+  RackRecord,
   SalaryRun,
+  SampleRecord,
   SheetSyncConfig,
   StockMovement,
   SyncTabName,
@@ -86,6 +92,25 @@ interface ERPContextValue {
   addSalaryRun: (run: Omit<SalaryRun, 'id'>) => void;
   markSalaryPaid: (runId: string, amount: number, mode: Payment['mode'], refUtr: string) => void;
   addPieceRateLog: (log: Omit<PieceRateLog, 'id'>) => void;
+  // Operations Hub (Sampling, Racks, Handovers, Dispatch, POs, Machines)
+  addSample: (sample: Omit<SampleRecord, 'id'>) => void;
+  updateSampleStatus: (id: string, status: SampleRecord['status']) => void;
+  deleteSample: (id: string) => void;
+  addRack: (rack: Omit<RackRecord, 'id'>) => void;
+  updateRackUsed: (id: string, usedBundles: number) => void;
+  deleteRack: (id: string) => void;
+  addHandover: (h: Omit<HandoverRecord, 'id'>) => void;
+  acceptHandover: (id: string) => void;
+  deleteHandover: (id: string) => void;
+  addDispatch: (d: Omit<DispatchRecord, 'id'>) => void;
+  updateDispatchStatus: (id: string, status: DispatchRecord['status']) => void;
+  deleteDispatch: (id: string) => void;
+  addPurchaseOrder: (po: Omit<PurchaseOrderRecord, 'id'>) => void;
+  convertPoToBill: (id: string) => void;
+  deletePurchaseOrder: (id: string) => void;
+  addMachine: (m: Omit<MachineRecord, 'id'>) => void;
+  updateMachineStatus: (id: string, status: MachineRecord['status'], addRepairCost?: number) => void;
+  deleteMachine: (id: string) => void;
   getNextProjectCode: () => string;
 }
 
@@ -774,6 +799,132 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [enqueueSync, pushToast]
   );
 
+  // Operations Hub actions
+  const addSample = useCallback((sample: Omit<SampleRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, samples: [{ ...sample, id: generateId('smp') }, ...(prev.samples || [])] }));
+    pushToast({ title: `Sample ${sample.sampleCode} added`, tone: 'success' });
+  }, [pushToast]);
+  const updateSampleStatus = useCallback((id: string, status: SampleRecord['status']) => {
+    setState((prev) => ({ ...prev, samples: (prev.samples || []).map((s) => (s.id === id ? { ...s, status } : s)) }));
+    pushToast({ title: `Sample marked ${status}`, tone: 'success' });
+  }, [pushToast]);
+  const deleteSample = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, samples: (prev.samples || []).filter((s) => s.id !== id) }));
+  }, []);
+
+  const addRack = useCallback((rack: Omit<RackRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, racks: [...(prev.racks || []), { ...rack, id: generateId('rk') }] }));
+    pushToast({ title: `Rack ${rack.rackCode} added`, tone: 'success' });
+  }, [pushToast]);
+  const updateRackUsed = useCallback((id: string, usedBundles: number) => {
+    setState((prev) => ({
+      ...prev,
+      racks: (prev.racks || []).map((r) => (r.id === id ? { ...r, usedBundles: Math.max(0, usedBundles) } : r)),
+    }));
+  }, []);
+  const deleteRack = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, racks: (prev.racks || []).filter((r) => r.id !== id) }));
+  }, []);
+
+  const addHandover = useCallback((h: Omit<HandoverRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, handovers: [{ ...h, id: generateId('ho') }, ...(prev.handovers || [])] }));
+    pushToast({ title: 'Department handover logged', tone: 'success' });
+  }, [pushToast]);
+  const acceptHandover = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      handovers: (prev.handovers || []).map((h) => (h.id === id ? { ...h, status: 'Accepted' } : h)),
+    }));
+    pushToast({ title: 'Handover signed off', tone: 'success' });
+  }, [pushToast]);
+  const deleteHandover = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, handovers: (prev.handovers || []).filter((h) => h.id !== id) }));
+  }, []);
+
+  const addDispatch = useCallback((d: Omit<DispatchRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, dispatches: [{ ...d, id: generateId('dsp') }, ...(prev.dispatches || [])] }));
+    pushToast({ title: `Dispatch saved for ${d.projectCode}`, tone: 'success' });
+  }, [pushToast]);
+  const updateDispatchStatus = useCallback((id: string, status: DispatchRecord['status']) => {
+    setState((prev) => ({
+      ...prev,
+      dispatches: (prev.dispatches || []).map((d) => (d.id === id ? { ...d, status } : d)),
+    }));
+    pushToast({ title: `Dispatch marked ${status}`, tone: 'success' });
+  }, [pushToast]);
+  const deleteDispatch = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, dispatches: (prev.dispatches || []).filter((d) => d.id !== id) }));
+  }, []);
+
+  const addPurchaseOrder = useCallback((po: Omit<PurchaseOrderRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, purchaseOrders: [{ ...po, id: generateId('po') }, ...(prev.purchaseOrders || [])] }));
+    pushToast({ title: `PO ${po.poNo} created`, tone: 'success' });
+  }, [pushToast]);
+  const convertPoToBill = useCallback((id: string) => {
+    setState((prev) => {
+      const po = (prev.purchaseOrders || []).find((x) => x.id === id);
+      if (!po || po.status === 'Converted to Bill') return prev;
+      const newBill: Bill = {
+        id: generateId('bill'),
+        billNo: po.poNo,
+        date: todayISO(),
+        time: nowTimeHHMM(),
+        dueDate: todayISO(),
+        vendorId: po.vendorId || prev.vendors[0]?.id || 'vn-manual',
+        category: 'Fabric',
+        items: [
+          {
+            id: generateId('bi'),
+            description: `${po.itemName} (from ${po.poNo})`,
+            qty: po.qty,
+            unit: po.unit,
+            rate: po.rate + (po.qty > 0 ? po.freightCost / po.qty : 0),
+            gstPct: 0,
+          },
+        ],
+        deductions: [],
+        gstAmount: 0,
+        notes: `Converted from Purchase Order ${po.poNo} (incl. freight ₹${po.freightCost})`,
+        loggedBy: 'Owner',
+      };
+      return {
+        ...prev,
+        bills: [newBill, ...prev.bills],
+        purchaseOrders: (prev.purchaseOrders || []).map((x) =>
+          x.id === id ? { ...x, status: 'Converted to Bill' } : x
+        ),
+      };
+    });
+    pushToast({ title: 'PO converted to Bill (landed freight included)', tone: 'success' });
+  }, [pushToast]);
+  const deletePurchaseOrder = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, purchaseOrders: (prev.purchaseOrders || []).filter((x) => x.id !== id) }));
+  }, []);
+
+  const addMachine = useCallback((m: Omit<MachineRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, machines: [...(prev.machines || []), { ...m, id: generateId('mch') }] }));
+    pushToast({ title: `Machine ${m.machineCode} added`, tone: 'success' });
+  }, [pushToast]);
+  const updateMachineStatus = useCallback((id: string, status: MachineRecord['status'], addRepairCost = 0) => {
+    setState((prev) => ({
+      ...prev,
+      machines: (prev.machines || []).map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              status,
+              lastServiceDate: status === 'Running' ? todayISO() : m.lastServiceDate,
+              repairCostTotal: m.repairCostTotal + Math.max(0, addRepairCost),
+            }
+          : m
+      ),
+    }));
+    pushToast({ title: `Machine updated to ${status}`, tone: 'success' });
+  }, [pushToast]);
+  const deleteMachine = useCallback((id: string) => {
+    setState((prev) => ({ ...prev, machines: (prev.machines || []).filter((m) => m.id !== id) }));
+  }, []);
+
   return (
     <ERPContext.Provider
       value={{
@@ -816,6 +967,24 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addSalaryRun,
         markSalaryPaid,
         addPieceRateLog,
+        addSample,
+        updateSampleStatus,
+        deleteSample,
+        addRack,
+        updateRackUsed,
+        deleteRack,
+        addHandover,
+        acceptHandover,
+        deleteHandover,
+        addDispatch,
+        updateDispatchStatus,
+        deleteDispatch,
+        addPurchaseOrder,
+        convertPoToBill,
+        deletePurchaseOrder,
+        addMachine,
+        updateMachineStatus,
+        deleteMachine,
         getNextProjectCode,
       }}
     >

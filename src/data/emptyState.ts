@@ -46,4 +46,10 @@ export const EMPTY_STATE: ERPState = {
   employees: [],
   salaryRuns: [],
   pieceRateLogs: [],
+  samples: [],
+  racks: [],
+  handovers: [],
+  dispatches: [],
+  purchaseOrders: [],
+  machines: [],
 };

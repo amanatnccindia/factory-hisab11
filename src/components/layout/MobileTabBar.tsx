@@ -30,6 +30,7 @@ export const MobileTabBar: React.FC<{
     );
 
   const moreLinks = [
+    { to: '/ops', label: 'Shop-Floor Ops', desc: 'Sampling, POs, Racks, Terminal, Handovers, Dispatch, Machines', icon: Layers },
     { to: '/tasks', label: 'Tasks & Reminders', desc: 'Daily deadlines & WhatsApp reminders', icon: RefreshCw },
     { to: '/products', label: 'Products & Designs', desc: 'Images, cloth codes & component BOMs', icon: Layers },
     { to: '/store', label: 'Cloth & Packing Store', desc: 'Rolls, trims & packing remaining', icon: Package },

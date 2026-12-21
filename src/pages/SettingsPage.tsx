@@ -258,6 +258,16 @@ export const SettingsPage: React.FC = () => {
               </div>
             </div>
             <div className="sm:col-span-2">
+              <label className="flex items-center gap-2.5 text-xs font-medium text-slate-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={state.settings.accountantCanSeeActualCost !== false}
+                  onChange={(e) => updateSettings({ accountantCanSeeActualCost: e.target.checked })}
+                />
+                Allow Accountants to view confidential actual-cost &amp; margin data (workers never see costs)
+              </label>
+            </div>
+            <div className="sm:col-span-2">
               <label className="atelier-label">Factory Address</label>
               <input className="atelier-input" value={address} onChange={(e) => setAddress(e.target.value)} />
             </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Moon, Plus, Search, Settings, Sparkles, Sun } from 'lucide-react';
+import { Bell, BookOpen, LogOut, Moon, Plus, Search, Settings, Sparkles, Sun } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
 import { SyncStatusPill } from '@/components/layout/SyncStatusPill';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/format';
 const ADMIN_NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/projects', label: 'Projects' },
+  { to: '/ops', label: 'Ops' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/products', label: 'Products' },
   { to: '/store', label: 'Materials' },
@@ -27,7 +28,9 @@ export const AppHeader: React.FC<{
   onOpenSearch: () => void;
   onOpenSync: () => void;
   onOpenAssistant: () => void;
-}> = ({ onOpenSearch, onOpenSync, onOpenAssistant }) => {
+  onOpenNotifications: () => void;
+  onOpenGuide: () => void;
+}> = ({ onOpenSearch, onOpenSync, onOpenAssistant, onOpenNotifications, onOpenGuide }) => {
   const { state, updateSettings } = useERP();
   const { currentUser, signOut } = useAuth();
   const navigate = useNavigate();
@@ -117,6 +120,26 @@ export const AppHeader: React.FC<{
             <kbd className="hidden xl:inline text-[10px] text-slate-subtle border border-border-warm rounded px-1">
               ⌘K
             </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenNotifications}
+            className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
+            aria-label="Notifications"
+            title="Alerts & Notifications"
+          >
+            <Bell className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="hidden xl:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
+            aria-label="Quick Guide"
+            title="Quick Factory Guide"
+          >
+            <BookOpen className="w-4 h-4" />
           </button>
 
           <button

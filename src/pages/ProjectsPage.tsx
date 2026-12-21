@@ -166,7 +166,28 @@ export const ProjectsPage: React.FC = () => {
                         <div className="font-medium text-slate-ink">{client?.name}</div>
                         <div className="text-[11px] text-slate-subtle">{client?.state}</div>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-muted max-w-[200px] truncate">{productNames}</td>
+                      <td className="px-4 py-3.5 text-slate-muted max-w-[240px]">
+                        <div className="truncate">{productNames}</div>
+                        <div className="flex items-center gap-1 mt-1.5">
+                          {[
+                            { k: 'Cut', v: project.products.reduce((s, l) => s + l.cutQty, 0) },
+                            { k: 'Stitch', v: project.products.reduce((s, l) => s + l.stitchedQty, 0) },
+                            { k: 'QC', v: project.products.reduce((s, l) => s + l.qcPassedQty, 0) },
+                            { k: 'Pack', v: project.products.reduce((s, l) => s + l.packedQty, 0) },
+                            { k: 'Ship', v: project.products.reduce((s, l) => s + l.dispatchedQty, 0) },
+                          ].map((st) => {
+                            const pct = fin.totalUnits > 0 ? Math.min(100, Math.round((st.v / fin.totalUnits) * 100)) : 0;
+                            return (
+                              <div key={st.k} className="flex-1 min-w-[28px]" title={`${st.k}: ${st.v}/${fin.totalUnits}`}>
+                                <div className="h-1.5 rounded-full bg-linen overflow-hidden">
+                                  <div className="h-full bg-sage-text rounded-full" style={{ width: `${pct}%` }} />
+                                </div>
+                                <div className="text-[9px] text-slate-subtle mt-0.5 text-center">{st.k}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </td>
                       <td className="px-4 py-3.5 text-right tabular-nums">{fin.totalUnits.toLocaleString('en-IN')}</td>
                       <td className="px-4 py-3.5 text-right tabular-nums font-medium">{formatINR(fin.revenueExGst, 0)}</td>
                       <td className="px-4 py-3.5 text-right tabular-nums">

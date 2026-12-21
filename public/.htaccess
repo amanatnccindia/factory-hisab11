@@ -42,7 +42,7 @@ AddType application/json .json
   RewriteRule ^ - [L]
 
   # Route ONLY known React Router SPA paths to index.html
-  RewriteRule ^(login|signup|hr|projects(/.*)?|tasks|products|store|bills|team|reports|settings)/?$ /index.html [L]
+  RewriteRule ^(login|signup|hr|ops|projects(/.*)?|tasks|products|store|bills|team|reports|settings)/?$ /index.html [L]
 
   # All other non-existent URLs fall through and return a REAL HTTP 404 status!
 </IfModule>

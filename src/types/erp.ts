@@ -72,6 +72,7 @@ export interface OrgSettings {
   defaultGstRate: number;
   dataMode: 'demo' | 'supabase';
   theme?: 'light' | 'dark';
+  accountantCanSeeActualCost?: boolean;
 }
 
 export interface SheetSyncConfig {
@@ -135,6 +136,9 @@ export interface InventoryItem {
   name: string;
   group: ItemGroup;
   unit: UnitType;
+  altUnit?: string;
+  altConversionFactor?: number; // e.g. 1 kg = 3.2 meters
+  freightCostPerUnit?: number; // folded into landed valuation rate
   specOrSize: string;
   openingQty: number;
   inQty: number;
@@ -426,6 +430,12 @@ export interface ERPState {
   employees: Employee[];
   salaryRuns: SalaryRun[];
   pieceRateLogs: PieceRateLog[];
+  samples?: SampleRecord[];
+  racks?: RackRecord[];
+  handovers?: HandoverRecord[];
+  dispatches?: DispatchRecord[];
+  purchaseOrders?: PurchaseOrderRecord[];
+  machines?: MachineRecord[];
 }
 
 export interface ToastMessage {
@@ -433,4 +443,78 @@ export interface ToastMessage {
   title: string;
   description?: string;
   tone: 'success' | 'warning' | 'error' | 'info';
+}
+
+export interface SampleRecord {
+  id: string;
+  sampleCode: string;
+  projectId?: string;
+  styleName: string;
+  buyerName: string;
+  stage: 'Proto' | 'Fit' | 'Salesman' | 'Size Set' | 'PP' | 'TOP';
+  qty: number;
+  dueDate: string;
+  courier?: string;
+  trackingNo?: string;
+  status: 'Awaiting Buyer' | 'Approved' | 'Rejected' | 'Resubmitted';
+  notes?: string;
+}
+
+export interface RackRecord {
+  id: string;
+  zone: string;
+  rackCode: string;
+  capacityBundles: number;
+  usedBundles: number;
+  notes?: string;
+}
+
+export interface HandoverRecord {
+  id: string;
+  date: string;
+  projectCode: string;
+  fromStage: ManufacturingStageName;
+  toStage: ManufacturingStageName;
+  qty: number;
+  handedBy: string;
+  receivedBy: string;
+  status: 'Pending' | 'Accepted';
+}
+
+export interface DispatchRecord {
+  id: string;
+  date: string;
+  projectId?: string;
+  projectCode: string;
+  buyerName: string;
+  cartons: number;
+  unitsShipped: number;
+  transporter: string;
+  lrTrackingNo: string;
+  status: 'Ready' | 'Dispatched' | 'Delivered' | 'Held';
+}
+
+export interface PurchaseOrderRecord {
+  id: string;
+  poNo: string;
+  date: string;
+  vendorId?: string;
+  vendorName: string;
+  itemName: string;
+  qty: number;
+  unit: UnitType;
+  rate: number;
+  freightCost: number;
+  status: 'Open' | 'Converted to Bill' | 'Cancelled';
+}
+
+export interface MachineRecord {
+  id: string;
+  machineCode: string;
+  name: string;
+  type: 'Sewing' | 'Overlock' | 'Flatlock' | 'Embroidery' | 'Cutting' | 'Iron / Press';
+  status: 'Running' | 'Maintenance Due' | 'Breakdown';
+  lastServiceDate: string;
+  repairCostTotal: number;
+  notes?: string;
 }

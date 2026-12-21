@@ -8,6 +8,7 @@ import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { SyncStatusDrawer } from '@/components/layout/SyncStatusPill';
 import { GlobalSearchModal } from '@/components/layout/GlobalSearchModal';
 import { AssistantDrawer } from '@/components/layout/AssistantDrawer';
+import { NotificationsDrawer, QuickGuideModal } from '@/components/layout/NotificationsAndGuide';
 import { ToastContainer } from '@/components/layout/ToastContainer';
 import { Button, Card } from '@/components/ui/Atelier';
 
@@ -20,6 +21,7 @@ import { StorePage } from '@/pages/StorePage';
 import { BillsPage } from '@/pages/BillsPage';
 import { TeamPage } from '@/pages/TeamPage';
 import { TasksPage } from '@/pages/TasksPage';
+import { OperationsPage } from '@/pages/OperationsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -64,6 +66,8 @@ const AppShell: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -97,6 +101,8 @@ const AppShell: React.FC = () => {
         onOpenSearch={() => setSearchOpen(true)}
         onOpenSync={() => setSyncOpen(true)}
         onOpenAssistant={() => setAssistantOpen(true)}
+        onOpenNotifications={() => setNotifOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
       />
 
       <main className="flex-1 w-full max-w-[1360px] mx-auto pt-5 safe-main">
@@ -108,6 +114,7 @@ const AppShell: React.FC = () => {
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/new" element={<NewProjectPage />} />
             <Route path="/projects/:id" element={<ProjectDetailPage />} />
+            <Route path="/ops" element={<OperationsPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/store" element={<StorePage />} />
@@ -132,6 +139,8 @@ const AppShell: React.FC = () => {
         onOpenAssistant={() => setAssistantOpen(true)}
       />
       <AssistantDrawer open={assistantOpen} onClose={() => setAssistantOpen(false)} />
+      <NotificationsDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />
+      <QuickGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <SyncStatusDrawer
         open={syncOpen}
