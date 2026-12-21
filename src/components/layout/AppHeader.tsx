@@ -58,7 +58,7 @@ export const AppHeader: React.FC<{
         </NavLink>
 
         {/* Center Desktop Navigation — Role-Based */}
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-0.5 shrink-0" aria-label="Main navigation">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -66,7 +66,7 @@ export const AppHeader: React.FC<{
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'relative px-3.5 py-2 text-sm font-medium rounded-full transition min-h-[38px] flex items-center',
+                  'relative px-2.5 py-1.5 text-[13px] font-medium rounded-full transition min-h-[36px] flex items-center whitespace-nowrap',
                   isActive
                     ? 'text-navy bg-navy-soft/70'
                     : 'text-slate-muted hover:text-navy hover:bg-linen/70'
@@ -86,7 +86,7 @@ export const AppHeader: React.FC<{
         </nav>
 
         {/* Right Utility Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {canManageAll && (
             <button
               type="button"
@@ -111,15 +111,11 @@ export const AppHeader: React.FC<{
           <button
             type="button"
             onClick={onOpenSearch}
-            className="inline-flex items-center gap-1.5 min-h-[36px] min-w-[36px] justify-center rounded-full border border-border-warm bg-white px-2.5 text-xs text-slate-muted hover:text-navy hover:border-border-strong transition"
+            className="inline-flex items-center justify-center min-h-[34px] min-w-[34px] rounded-full border border-border-warm bg-white px-2 text-xs text-slate-muted hover:text-navy hover:border-border-strong transition shrink-0"
             aria-label="Search"
             title="Search (Ctrl+K)"
           >
             <Search className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Search</span>
-            <kbd className="hidden xl:inline text-[10px] text-slate-subtle border border-border-warm rounded px-1">
-              ⌘K
-            </kbd>
           </button>
 
           <button
@@ -135,7 +131,7 @@ export const AppHeader: React.FC<{
           <button
             type="button"
             onClick={onOpenGuide}
-            className="hidden xl:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
+            className="hidden 2xl:inline-flex items-center justify-center min-h-[34px] min-w-[34px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
             aria-label="Quick Guide"
             title="Quick Factory Guide"
           >
