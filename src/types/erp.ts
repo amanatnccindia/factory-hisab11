@@ -183,7 +183,7 @@ export interface ProductTemplate {
   id: string;
   code: string;
   name: string;
-  line: 'Tracksuits' | 'Uniforms' | 'T-Shirts' | 'Custom';
+  line: string;
   unitLabel: 'set' | 'pc';
   description: string;
   imageUrl?: string;
