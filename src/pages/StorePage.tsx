@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import {
   getItemRemainingStock,
@@ -11,7 +11,7 @@ import { formatDateShort, formatINR, formatINRCompact, formatQty, nowTimeHHMM, t
 import { Badge, Button, Card, PageHeader, SheetModal, StatCard, UnderlineTabs } from '@/components/ui/Atelier';
 
 export const StorePage: React.FC = () => {
-  const { state, addStockMovement, addInventoryItem } = useERP();
+  const { state, addStockMovement, addInventoryItem, deleteInventoryItem } = useERP();
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
 
@@ -75,8 +75,8 @@ export const StorePage: React.FC = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Cloth & Packing Store"
-        subtitle="Track rolls, trims, remaining polybags/cartons, and low-stock reorder levels."
+        title="Materials & Packing Store"
+        subtitle="Track cloth codes, rolls, trims, remaining polybags/cartons, and low-stock reorder levels."
         actions={
           <>
             <Button variant="secondary" onClick={() => setNewItemOpen(true)}>
@@ -193,9 +193,19 @@ export const StorePage: React.FC = () => {
                         <td className="px-4 py-3 text-right tabular-nums">₹{i.weightedAvgRate}</td>
                         <td className="px-4 py-3 text-right tabular-nums">{formatINR(getItemStockValue(i), 0)}</td>
                         <td className="px-4 py-3">
-                          <Badge tone={status === 'In Stock' ? 'sage' : status === 'Low Stock' ? 'ochre' : 'terracotta'}>
-                            {status}
-                          </Badge>
+                          <div className="flex items-center gap-2">
+                            <Badge tone={status === 'In Stock' ? 'sage' : status === 'Low Stock' ? 'ochre' : 'terracotta'}>
+                              {status}
+                            </Badge>
+                            <button
+                              type="button"
+                              onClick={() => deleteInventoryItem(i.id)}
+                              className="p-1.5 rounded-lg text-slate-subtle hover:text-terracotta-text hover:bg-terracotta-bg transition"
+                              title="Delete item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

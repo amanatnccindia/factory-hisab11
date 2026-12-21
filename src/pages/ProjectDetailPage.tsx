@@ -10,7 +10,7 @@ import {
   Tooltip,
   Cell,
 } from 'recharts';
-import { ArrowLeft, CheckCircle2, AlertTriangle, Plus, MessageCircle, IndianRupee } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, AlertTriangle, Plus, MessageCircle, IndianRupee, Trash2 } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import {
   computePackingRemaining,
@@ -47,28 +47,38 @@ export const ProjectDetailPage: React.FC = () => {
   const {
     state,
     updateProjectStatus,
+    deleteProject,
     logProductionUsage,
     updateProjectLineProgress,
     updateStageTask,
     markStageReminderSent,
     addExpense,
+    addInventoryItem,
   } = useERP();
   const [tab, setTab] = useState('timeline');
 
   // Stage expense modal (auto-linked to Project + Product + Stage!)
   const [stageExpTarget, setStageExpTarget] = useState<{ lineId: string; stage: ManufacturingStageName } | null>(null);
-  const [stageExpAmt, setStageExpAmt] = useState(1200);
+  const [stageExpAmt, setStageExpAmt] = useState('1200');
   const [stageExpDesc, setStageExpDesc] = useState('');
   const [stageExpMode, setStageExpMode] = useState<PaymentMode>('UPI');
 
-  // Log material issue / average modal
+  // Log material issue / average modal (string inputs so user can freely erase!)
   const [logOpen, setLogOpen] = useState(false);
   const [logLineId, setLogLineId] = useState('');
   const [logItemId, setLogItemId] = useState(state.inventory[0]?.id || '');
-  const [issuedQty, setIssuedQty] = useState(100);
-  const [usableReturnedQty, setUsableReturnedQty] = useState(0);
-  const [explicitScrapQty, setExplicitScrapQty] = useState(0);
+  const [issuedQty, setIssuedQty] = useState('');
+  const [usableReturnedQty, setUsableReturnedQty] = useState('');
+  const [explicitScrapQty, setExplicitScrapQty] = useState('');
   const [logNotes, setLogNotes] = useState('');
+
+  // Inline Quick Add Material inside Issue modal
+  const [quickAddMatOpen, setQuickAddMatOpen] = useState(false);
+  const [qmName, setQmName] = useState('');
+  const [qmCode, setQmCode] = useState('');
+  const [qmUnit, setQmUnit] = useState<'meters' | 'kg' | 'pcs' | 'boxes' | 'cones' | 'rolls'>('meters');
+  const [qmRate, setQmRate] = useState('');
+  const [qmStock, setQmStock] = useState('');
 
   const project = state.projects.find((p) => p.id === id);
 
@@ -132,19 +142,23 @@ export const ProjectDetailPage: React.FC = () => {
 
   const handleLogUsage = () => {
     const lineId = logLineId || project.products[0]?.id || '';
-    if (!lineId || !logItemId) return;
+    const itemId = logItemId || state.inventory[0]?.id || '';
+    if (!lineId || !itemId) return;
     logProductionUsage({
       date: todayISO(),
       time: nowTimeHHMM(),
       projectId: project.id,
       projectProductId: lineId,
-      inventoryItemId: logItemId,
-      issuedQty,
-      usableReturnedQty,
-      explicitScrapQty,
+      inventoryItemId: itemId,
+      issuedQty: Math.max(0, Number(issuedQty) || 0),
+      usableReturnedQty: Math.max(0, Number(usableReturnedQty) || 0),
+      explicitScrapQty: Math.max(0, Number(explicitScrapQty) || 0),
       notes: logNotes,
     });
     setLogOpen(false);
+    setIssuedQty('');
+    setUsableReturnedQty('');
+    setExplicitScrapQty('');
     setLogNotes('');
   };
 
@@ -174,6 +188,18 @@ export const ProjectDetailPage: React.FC = () => {
                 <option key={s} value={s}>Move to: {s}</option>
               ))}
             </select>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                if (window.confirm(`Delete project ${project.code} and its linked records?`)) {
+                  deleteProject(project.id);
+                  navigate('/projects');
+                }
+              }}
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </Button>
           </div>
         }
       />
@@ -444,10 +470,11 @@ export const ProjectDetailPage: React.FC = () => {
                       <span className="text-slate-subtle block">Cut</span>
                       <input
                         type="number"
+                        placeholder="0"
                         className="atelier-input min-h-[34px] text-xs px-2 mt-1 tabular-nums"
-                        value={line.cutQty}
+                        value={line.cutQty === 0 ? '' : line.cutQty}
                         onChange={(e) =>
-                          updateProjectLineProgress(project.id, line.id, { cutQty: Number(e.target.value) || 0 })
+                          updateProjectLineProgress(project.id, line.id, { cutQty: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)) })
                         }
                       />
                     </div>
@@ -455,10 +482,11 @@ export const ProjectDetailPage: React.FC = () => {
                       <span className="text-slate-subtle block">QC Good</span>
                       <input
                         type="number"
+                        placeholder="0"
                         className="atelier-input min-h-[34px] text-xs px-2 mt-1 tabular-nums"
-                        value={line.qcPassedQty}
+                        value={line.qcPassedQty === 0 ? '' : line.qcPassedQty}
                         onChange={(e) =>
-                          updateProjectLineProgress(project.id, line.id, { qcPassedQty: Number(e.target.value) || 0 })
+                          updateProjectLineProgress(project.id, line.id, { qcPassedQty: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)) })
                         }
                       />
                     </div>
@@ -466,10 +494,11 @@ export const ProjectDetailPage: React.FC = () => {
                       <span className="text-slate-subtle block">Packed</span>
                       <input
                         type="number"
+                        placeholder="0"
                         className="atelier-input min-h-[34px] text-xs px-2 mt-1 tabular-nums"
-                        value={line.packedQty}
+                        value={line.packedQty === 0 ? '' : line.packedQty}
                         onChange={(e) =>
-                          updateProjectLineProgress(project.id, line.id, { packedQty: Number(e.target.value) || 0 })
+                          updateProjectLineProgress(project.id, line.id, { packedQty: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)) })
                         }
                       />
                     </div>
@@ -802,45 +831,145 @@ export const ProjectDetailPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="atelier-label">Material / Item</label>
-            <select
-              className="atelier-input"
-              value={logItemId}
-              onChange={(e) => setLogItemId(e.target.value)}
-            >
-              {state.inventory.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name} ({i.unit})
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-slate-muted">Material / Item</label>
+              <button
+                type="button"
+                onClick={() => setQuickAddMatOpen((v) => !v)}
+                className="text-[11px] font-semibold text-navy hover:underline"
+              >
+                {quickAddMatOpen ? 'Cancel quick add' : '+ Quick Add Material'}
+              </button>
+            </div>
+
+            {state.inventory.length === 0 && !quickAddMatOpen ? (
+              <div className="rounded-[10px] border border-ochre-border bg-ochre-bg p-3 text-xs text-ochre-text space-y-2">
+                <p>No materials in your Store yet. Add a cloth, trim, or packing item right here.</p>
+                <Button variant="primary" size="sm" onClick={() => setQuickAddMatOpen(true)}>
+                  <Plus className="w-3.5 h-3.5" /> Add First Material
+                </Button>
+              </div>
+            ) : (
+              <select
+                className="atelier-input"
+                value={logItemId || state.inventory[0]?.id || ''}
+                onChange={(e) => setLogItemId(e.target.value)}
+              >
+                {state.inventory.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.clothCode ? `[${i.clothCode}] ` : ''}{i.name} ({i.unit})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {quickAddMatOpen && (
+              <div className="mt-2 rounded-[10px] border border-border-warm bg-canvas p-3 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    className="atelier-input min-h-[38px] text-xs"
+                    placeholder="Material name (e.g. Khaki Cloth)"
+                    value={qmName}
+                    onChange={(e) => setQmName(e.target.value)}
+                  />
+                  <input
+                    className="atelier-input min-h-[38px] text-xs"
+                    placeholder="Cloth code (optional)"
+                    value={qmCode}
+                    onChange={(e) => setQmCode(e.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <select
+                    className="atelier-input min-h-[38px] text-xs"
+                    value={qmUnit}
+                    onChange={(e) => setQmUnit(e.target.value as typeof qmUnit)}
+                  >
+                    <option value="meters">meters</option>
+                    <option value="kg">kg</option>
+                    <option value="pcs">pcs</option>
+                    <option value="boxes">boxes</option>
+                    <option value="cones">cones</option>
+                    <option value="rolls">rolls</option>
+                  </select>
+                  <input
+                    type="number"
+                    className="atelier-input min-h-[38px] text-xs tabular-nums"
+                    placeholder="Rate ₹"
+                    value={qmRate}
+                    onChange={(e) => setQmRate(e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    className="atelier-input min-h-[38px] text-xs tabular-nums"
+                    placeholder="Opening qty"
+                    value={qmStock}
+                    onChange={(e) => setQmStock(e.target.value)}
+                  />
+                </div>
+                <Button
+                  variant="brass"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    if (!qmName.trim()) return;
+                    const created = addInventoryItem({
+                      sku: qmCode.trim() || `MAT-${Date.now().toString().slice(-4)}`,
+                      clothCode: qmCode.trim() || undefined,
+                      name: qmName.trim(),
+                      group: 'fabric',
+                      unit: qmUnit,
+                      specOrSize: 'Standard',
+                      openingQty: Number(qmStock) || 0,
+                      inQty: 0,
+                      issuedQty: 0,
+                      returnedUsableQty: 0,
+                      scrapQty: 0,
+                      reorderLevel: 10,
+                      weightedAvgRate: Number(qmRate) || 0,
+                    });
+                    setLogItemId(created.id);
+                    setQmName('');
+                    setQmCode('');
+                    setQmRate('');
+                    setQmStock('');
+                    setQuickAddMatOpen(false);
+                  }}
+                >
+                  Save &amp; Select Material
+                </Button>
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label className="atelier-label">Issued</label>
               <input
                 type="number"
+                placeholder="0"
                 className="atelier-input tabular-nums"
                 value={issuedQty}
-                onChange={(e) => setIssuedQty(Number(e.target.value) || 0)}
+                onChange={(e) => setIssuedQty(e.target.value)}
               />
             </div>
             <div>
               <label className="atelier-label">Returned</label>
               <input
                 type="number"
+                placeholder="0"
                 className="atelier-input tabular-nums"
                 value={usableReturnedQty}
-                onChange={(e) => setUsableReturnedQty(Number(e.target.value) || 0)}
+                onChange={(e) => setUsableReturnedQty(e.target.value)}
               />
             </div>
             <div>
               <label className="atelier-label">Scrap</label>
               <input
                 type="number"
+                placeholder="0"
                 className="atelier-input tabular-nums"
                 value={explicitScrapQty}
-                onChange={(e) => setExplicitScrapQty(Number(e.target.value) || 0)}
+                onChange={(e) => setExplicitScrapQty(e.target.value)}
               />
             </div>
           </div>
@@ -869,7 +998,7 @@ export const ProjectDetailPage: React.FC = () => {
         <div className="space-y-3">
           <div>
             <label className="atelier-label">Amount (₹)</label>
-            <input type="number" className="atelier-input tabular-nums" value={stageExpAmt} onChange={(e) => setStageExpAmt(Number(e.target.value) || 0)} />
+            <input type="number" placeholder="0" className="atelier-input tabular-nums" value={stageExpAmt} onChange={(e) => setStageExpAmt(e.target.value)} />
           </div>
           <div>
             <label className="atelier-label">Description</label>
@@ -887,7 +1016,8 @@ export const ProjectDetailPage: React.FC = () => {
             variant="primary"
             className="w-full"
             onClick={() => {
-              if (!stageExpTarget || stageExpAmt <= 0) return;
+              const amt = Math.max(0, Number(stageExpAmt) || 0);
+              if (!stageExpTarget || amt <= 0) return;
               addExpense({
                 date: todayISO(),
                 time: nowTimeHHMM(),
@@ -896,7 +1026,7 @@ export const ProjectDetailPage: React.FC = () => {
                 projectId: project.id,
                 projectProductId: stageExpTarget.lineId,
                 stage: stageExpTarget.stage,
-                amount: stageExpAmt,
+                amount: amt,
                 mode: stageExpMode,
                 billAvailable: false,
                 loggedBy: 'Admin',

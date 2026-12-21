@@ -2,19 +2,25 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, Moon, Plus, Search, Settings, Sparkles, Sun } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
-import { useAuth } from '@/store/useAuthStore';
+import { useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
 import { SyncStatusPill } from '@/components/layout/SyncStatusPill';
 import { cn } from '@/lib/format';
 
-const NAV_ITEMS = [
+const ADMIN_NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/projects', label: 'Projects' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/products', label: 'Products' },
-  { to: '/store', label: 'Store' },
+  { to: '/store', label: 'Materials' },
   { to: '/bills', label: 'Bills' },
   { to: '/hr', label: 'HR' },
   { to: '/reports', label: 'Reports' },
+];
+
+const WORKER_NAV_ITEMS = [
+  { to: '/tasks', label: 'My Tasks' },
+  { to: '/products', label: 'Products' },
+  { to: '/store', label: 'Materials' },
 ];
 
 export const AppHeader: React.FC<{
@@ -26,6 +32,8 @@ export const AppHeader: React.FC<{
   const { currentUser, signOut } = useAuth();
   const navigate = useNavigate();
   const isDark = state.settings.theme === 'dark';
+  const canManageAll = isAdminOrAccountant(currentUser?.role);
+  const navItems = canManageAll ? ADMIN_NAV_ITEMS : WORKER_NAV_ITEMS;
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/70 bg-white/65 backdrop-blur-2xl shadow-[0_1px_12px_rgba(15,23,42,0.04)] safe-header flex items-end pb-2.5 no-print">
@@ -46,9 +54,9 @@ export const AppHeader: React.FC<{
           </div>
         </NavLink>
 
-        {/* Center Desktop Navigation — NO sidebar */}
+        {/* Center Desktop Navigation — Role-Based */}
         <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -76,18 +84,26 @@ export const AppHeader: React.FC<{
 
         {/* Right Utility Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenAssistant}
-            className="inline-flex items-center gap-1.5 min-h-[36px] rounded-full border border-brass/35 bg-brass-soft px-3 text-xs font-medium text-brass-dark hover:bg-brass/20 transition whitespace-nowrap"
-            aria-label="Open Assistant"
-            title="Ask Factory Assistant"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Assistant</span>
-          </button>
+          {canManageAll && (
+            <button
+              type="button"
+              onClick={onOpenAssistant}
+              className="inline-flex items-center gap-1.5 min-h-[36px] rounded-full border border-brass/35 bg-brass-soft px-3 text-xs font-medium text-brass-dark hover:bg-brass/20 transition whitespace-nowrap"
+              aria-label="Open Assistant"
+              title="Ask Factory Assistant"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Assistant</span>
+            </button>
+          )}
 
-          <SyncStatusPill onOpenDrawer={onOpenSync} />
+          {canManageAll && <SyncStatusPill onOpenDrawer={onOpenSync} />}
+
+          {!canManageAll && currentUser && (
+            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-soft text-navy">
+              Worker View • {currentUser.role}
+            </span>
+          )}
 
           <button
             type="button"
@@ -113,15 +129,17 @@ export const AppHeader: React.FC<{
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigate('/settings')}
-            className="hidden sm:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
-            aria-label="Settings"
-            title="Settings"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
+          {canManageAll && (
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              className="hidden sm:inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full border border-border-warm bg-white text-slate-muted hover:text-navy hover:border-border-strong transition"
+              aria-label="Settings"
+              title="Settings"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          )}
 
           {currentUser && (
             <button
@@ -138,14 +156,16 @@ export const AppHeader: React.FC<{
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => navigate('/projects/new')}
-            className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] rounded-full bg-navy hover:bg-navy-hover text-white px-4 text-xs font-medium shadow-sm transition whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New Project
-          </button>
+          {canManageAll && (
+            <button
+              type="button"
+              onClick={() => navigate('/projects/new')}
+              className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] rounded-full bg-navy hover:bg-navy-hover text-white px-4 text-xs font-medium shadow-sm transition whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New Project
+            </button>
+          )}
         </div>
       </div>
     </header>

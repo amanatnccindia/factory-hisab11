@@ -268,6 +268,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+export function isAdminOrAccountant(role?: UserRole | null): boolean {
+  return role === 'Owner / Admin' || role === 'Accountant';
+}
+
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');

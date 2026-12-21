@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { Clock, LogOut } from 'lucide-react';
 import { ERPProvider } from '@/store/useERPStore';
-import { AuthProvider, useAuth } from '@/store/useAuthStore';
+import { AuthProvider, useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { SyncStatusDrawer } from '@/components/layout/SyncStatusPill';
@@ -89,6 +89,8 @@ const AppShell: React.FC = () => {
     return <PendingApprovalScreen />;
   }
 
+  const canManageAll = isAdminOrAccountant(currentUser.role);
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-canvas text-slate-ink">
       <AppHeader
@@ -98,22 +100,31 @@ const AppShell: React.FC = () => {
       />
 
       <main className="flex-1 w-full max-w-[1360px] mx-auto pt-5 safe-main">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<HomePage />} />
-          <Route path="/signup" element={<HomePage />} />
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/projects/new" element={<NewProjectPage />} />
-          <Route path="/projects/:id" element={<ProjectDetailPage />} />
-          <Route path="/tasks" element={<TasksPage />} />
-          <Route path="/products" element={<ProductsPage />} />
-          <Route path="/store" element={<StorePage />} />
-          <Route path="/bills" element={<BillsPage />} />
-          <Route path="/hr" element={<TeamPage />} />
-          <Route path="/team" element={<TeamPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-        </Routes>
+        {canManageAll ? (
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<HomePage />} />
+            <Route path="/signup" element={<HomePage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/new" element={<NewProjectPage />} />
+            <Route path="/projects/:id" element={<ProjectDetailPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/store" element={<StorePage />} />
+            <Route path="/bills" element={<BillsPage />} />
+            <Route path="/hr" element={<TeamPage />} />
+            <Route path="/team" element={<TeamPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Routes>
+        ) : (
+          <Routes>
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/store" element={<StorePage />} />
+            <Route path="*" element={<TasksPage />} />
+          </Routes>
+        )}
       </main>
 
       <MobileTabBar

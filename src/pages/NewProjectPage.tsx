@@ -484,12 +484,15 @@ export const NewProjectPage: React.FC = () => {
                       <label className="atelier-label">Sale Rate (₹ / {tpl?.unitLabel || 'pc'})</label>
                       <input
                         type="number"
+                        placeholder="0"
                         className="atelier-input tabular-nums"
-                        value={line.saleRate}
+                        value={line.saleRate === 0 ? '' : line.saleRate}
                         onChange={(e) =>
                           setLines((prev) =>
                             prev.map((l) =>
-                              l.id === line.id ? { ...l, saleRate: Number(e.target.value) || 0 } : l
+                              l.id === line.id
+                                ? { ...l, saleRate: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)) }
+                                : l
                             )
                           )
                         }

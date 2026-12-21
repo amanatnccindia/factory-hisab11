@@ -48,6 +48,7 @@ interface ERPContextValue {
   addVendor: (vendor: Omit<Vendor, 'id'>) => Vendor;
   // Projects
   addProject: (project: Omit<Project, 'id' | 'updatedAt'>) => Project;
+  deleteProject: (projectId: string) => void;
   updateProjectStatus: (projectId: string, status: ProjectStatus) => void;
   updateProjectLineProgress: (
     projectId: string,
@@ -68,13 +69,17 @@ interface ERPContextValue {
   deleteProductTemplate: (productId: string) => void;
   // Store / Inventory
   addStockMovement: (movement: Omit<StockMovement, 'id'>) => void;
-  addInventoryItem: (item: Omit<InventoryItem, 'id'>) => void;
+  addInventoryItem: (item: Omit<InventoryItem, 'id'>) => InventoryItem;
+  deleteInventoryItem: (itemId: string) => void;
   addFabricRoll: (roll: Omit<FabricRoll, 'id'>) => void;
   // Bills, Payments, Fees & Expenses
   addBill: (bill: Omit<Bill, 'id'>) => void;
+  deleteBill: (billId: string) => void;
   addPayment: (payment: Omit<Payment, 'id'>) => void;
   addProjectFee: (fee: Omit<ProjectFee, 'id'>) => void;
+  deleteProjectFee: (feeId: string) => void;
   addExpense: (expense: Omit<Expense, 'id'>) => void;
+  deleteExpense: (expenseId: string) => void;
   // Team & Payroll
   addEmployee: (emp: Omit<Employee, 'id'>) => void;
   deleteEmployee: (empId: string) => void;
@@ -310,6 +315,21 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [enqueueSync, pushToast, state.employees]
   );
 
+  const deleteProject = useCallback(
+    (projectId: string) => {
+      setState((prev) => ({
+        ...prev,
+        projects: prev.projects.filter((p) => p.id !== projectId),
+        productionUsage: prev.productionUsage.filter((u) => u.projectId !== projectId),
+        projectFees: prev.projectFees.filter((f) => f.projectId !== projectId),
+        expenses: prev.expenses.filter((e) => e.projectId !== projectId),
+        pieceRateLogs: prev.pieceRateLogs.filter((l) => l.projectId !== projectId),
+      }));
+      pushToast({ title: 'Project deleted', tone: 'info' });
+    },
+    [pushToast]
+  );
+
   const updateProjectStatus = useCallback(
     (projectId: string, status: ProjectStatus) => {
       setState((prev) => {
@@ -511,12 +531,25 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addInventoryItem = useCallback(
-    (item: Omit<InventoryItem, 'id'>) => {
+    (item: Omit<InventoryItem, 'id'>): InventoryItem => {
+      const created: InventoryItem = { ...item, id: generateId('inv') };
       setState((prev) => ({
         ...prev,
-        inventory: [...prev.inventory, { ...item, id: generateId('inv') }],
+        inventory: [...prev.inventory, created],
       }));
-      pushToast({ title: `Added "${item.name}" to store`, tone: 'success' });
+      pushToast({ title: `Added "${created.name}" to store`, tone: 'success' });
+      return created;
+    },
+    [pushToast]
+  );
+
+  const deleteInventoryItem = useCallback(
+    (itemId: string) => {
+      setState((prev) => ({
+        ...prev,
+        inventory: prev.inventory.filter((i) => i.id !== itemId),
+      }));
+      pushToast({ title: 'Material removed from store', tone: 'info' });
     },
     [pushToast]
   );
@@ -566,6 +599,18 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [enqueueSync, pushToast]
   );
 
+  const deleteBill = useCallback(
+    (billId: string) => {
+      setState((prev) => ({
+        ...prev,
+        bills: prev.bills.filter((b) => b.id !== billId),
+        payments: prev.payments.filter((p) => !(p.targetType === 'bill' && p.targetId === billId)),
+      }));
+      pushToast({ title: 'Bill deleted', tone: 'info' });
+    },
+    [pushToast]
+  );
+
   const addPayment = useCallback(
     (payment: Omit<Payment, 'id'>) => {
       const id = generateId('pay');
@@ -602,6 +647,17 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [enqueueSync, pushToast]
   );
 
+  const deleteProjectFee = useCallback(
+    (feeId: string) => {
+      setState((prev) => ({
+        ...prev,
+        projectFees: prev.projectFees.filter((f) => f.id !== feeId),
+      }));
+      pushToast({ title: 'Product fee deleted', tone: 'info' });
+    },
+    [pushToast]
+  );
+
   const addExpense = useCallback(
     (expense: Omit<Expense, 'id'>) => {
       const id = generateId('exp');
@@ -622,6 +678,17 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     },
     [enqueueSync, pushToast]
+  );
+
+  const deleteExpense = useCallback(
+    (expenseId: string) => {
+      setState((prev) => ({
+        ...prev,
+        expenses: prev.expenses.filter((e) => e.id !== expenseId),
+      }));
+      pushToast({ title: 'Expense deleted', tone: 'info' });
+    },
+    [pushToast]
   );
 
   const addEmployee = useCallback(
@@ -724,6 +791,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addClient,
         addVendor,
         addProject,
+        deleteProject,
         updateProjectStatus,
         updateProjectLineProgress,
         logProductionUsage,
@@ -734,11 +802,15 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteProductTemplate,
         addStockMovement,
         addInventoryItem,
+        deleteInventoryItem,
         addFabricRoll,
         addBill,
+        deleteBill,
         addPayment,
         addProjectFee,
+        deleteProjectFee,
         addExpense,
+        deleteExpense,
         addEmployee,
         deleteEmployee,
         addSalaryRun,
