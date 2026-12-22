@@ -56,6 +56,8 @@ interface ERPContextValue {
   // Clients & Vendors
   addClient: (client: Omit<Client, 'id'>) => Client;
   addVendor: (vendor: Omit<Vendor, 'id'>) => Vendor;
+  updateVendor: (id: string, patch: Partial<Vendor>) => void;
+  deleteVendor: (id: string) => void;
   // Projects
   addProject: (project: Omit<Project, 'id' | 'updatedAt'>) => Project;
   deleteProject: (projectId: string) => void;
@@ -93,6 +95,7 @@ interface ERPContextValue {
   deleteExpense: (expenseId: string) => void;
   // Team & Payroll
   addEmployee: (emp: Omit<Employee, 'id'>) => void;
+  updateEmployee: (empId: string, patch: Partial<Employee>) => void;
   deleteEmployee: (empId: string) => void;
   addSalaryRun: (run: Omit<SalaryRun, 'id'>) => void;
   markSalaryPaid: (runId: string, amount: number, mode: Payment['mode'], refUtr: string) => void;
@@ -314,6 +317,22 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({ ...prev, vendors: [...prev.vendors, newVendor] }));
     pushToast({ title: `Added vendor ${newVendor.name}`, tone: 'success' });
     return newVendor;
+  }, [pushToast]);
+
+  const updateVendor = useCallback((id: string, patch: Partial<Vendor>) => {
+    setState((prev) => ({
+      ...prev,
+      vendors: prev.vendors.map((v) => (v.id === id ? { ...v, ...patch } : v)),
+    }));
+    pushToast({ title: 'Vendor details updated', tone: 'success' });
+  }, [pushToast]);
+
+  const deleteVendor = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      vendors: prev.vendors.filter((v) => v.id !== id),
+    }));
+    pushToast({ title: 'Vendor removed', tone: 'info' });
   }, [pushToast]);
 
   const addProject = useCallback(
@@ -754,6 +773,17 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [pushToast]
   );
 
+  const updateEmployee = useCallback(
+    (empId: string, patch: Partial<Employee>) => {
+      setState((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) => (e.id === empId ? { ...e, ...patch } : e)),
+      }));
+      pushToast({ title: 'Worker bank & KYC details saved', tone: 'success' });
+    },
+    [pushToast]
+  );
+
   const deleteEmployee = useCallback(
     (empId: string) => {
       setState((prev) => ({
@@ -1037,6 +1067,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         importStateJson,
         addClient,
         addVendor,
+        updateVendor,
+        deleteVendor,
         addProject,
         deleteProject,
         updateProjectStatus,
@@ -1060,6 +1092,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addExpense,
         deleteExpense,
         addEmployee,
+        updateEmployee,
         deleteEmployee,
         addSalaryRun,
         markSalaryPaid,

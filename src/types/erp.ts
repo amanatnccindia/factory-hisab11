@@ -125,6 +125,10 @@ export interface Vendor {
   phone: string;
   gstin: string;
   upiOrBank: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  ifscCode?: string;
+  address?: string;
   state: string;
 }
 
@@ -360,6 +364,11 @@ export interface Employee {
   defaultPieceRate: number;
   phone: string;
   bankOrUpi: string;
+  aadhaarNumber?: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  ifscCode?: string;
+  address?: string;
   active: boolean;
 }
 

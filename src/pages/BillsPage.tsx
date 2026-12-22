@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import {
   getBillBalanceDue,
@@ -11,13 +11,79 @@ import {
   getProjectFeeAmount,
 } from '@/lib/calculations';
 import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format';
-import type { PaymentMode } from '@/types/erp';
+import type { PaymentMode, Vendor } from '@/types/erp';
 import { Badge, Button, Card, PageHeader, SheetModal, UnderlineTabs } from '@/components/ui/Atelier';
 
 export const BillsPage: React.FC = () => {
-  const { state, addExpense, addPayment } = useERP();
+  const { state, addExpense, addPayment, addVendor, updateVendor, deleteVendor } = useERP();
   const [tab, setTab] = useState('bills');
   const today = todayISO();
+
+  // Add / Edit Vendor modal state
+  const [vendorModalOpen, setVendorModalOpen] = useState(false);
+  const [editingVendorId, setEditingVendorId] = useState<string | null>(null);
+  const [vName, setVName] = useState('');
+  const [vCategory, setVCategory] = useState<Vendor['category']>('Fabric Supplier');
+  const [vGstin, setVGstin] = useState('');
+  const [vPhone, setVPhone] = useState('');
+  const [vState, setVState] = useState('');
+  const [vBankName, setVBankName] = useState('');
+  const [vBankAcc, setVBankAcc] = useState('');
+  const [vIfsc, setVIfsc] = useState('');
+  const [vUpi, setVUpi] = useState('');
+  const [vAddress, setVAddress] = useState('');
+
+  const openAddVendor = () => {
+    setEditingVendorId(null);
+    setVName('');
+    setVCategory('Fabric Supplier');
+    setVGstin('');
+    setVPhone('');
+    setVState('');
+    setVBankName('');
+    setVBankAcc('');
+    setVIfsc('');
+    setVUpi('');
+    setVAddress('');
+    setVendorModalOpen(true);
+  };
+
+  const openEditVendor = (v: Vendor) => {
+    setEditingVendorId(v.id);
+    setVName(v.name);
+    setVCategory(v.category);
+    setVGstin(v.gstin || '');
+    setVPhone(v.phone || '');
+    setVState(v.state || '');
+    setVBankName(v.bankName || '');
+    setVBankAcc(v.bankAccountNo || '');
+    setVIfsc(v.ifscCode || '');
+    setVUpi(v.upiOrBank || '');
+    setVAddress(v.address || '');
+    setVendorModalOpen(true);
+  };
+
+  const handleSaveVendor = () => {
+    if (!vName.trim()) return;
+    const payload = {
+      name: vName.trim(),
+      category: vCategory,
+      gstin: vGstin.trim().toUpperCase(),
+      phone: vPhone.trim(),
+      state: vState.trim(),
+      bankName: vBankName.trim() || undefined,
+      bankAccountNo: vBankAcc.trim() || undefined,
+      ifscCode: vIfsc.trim().toUpperCase() || undefined,
+      upiOrBank: vUpi.trim(),
+      address: vAddress.trim() || undefined,
+    };
+    if (editingVendorId) {
+      updateVendor(editingVendorId, payload);
+    } else {
+      addVendor(payload);
+    }
+    setVendorModalOpen(false);
+  };
 
   const [expOpen, setExpOpen] = useState(false);
   const [expCat, setExpCat] = useState<'Porter/Freight' | 'Courier' | 'Electricity' | 'Rent' | 'Machine Repair' | 'Thread/Oil' | 'Tea/Welfare' | 'Misc'>('Porter/Freight');
@@ -234,19 +300,113 @@ export const BillsPage: React.FC = () => {
       )}
 
       {tab === 'vendors' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {state.vendors.map((v) => (
-            <Card key={v.id} className="space-y-1.5">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="font-serif text-lg font-medium text-navy">{v.name}</h3>
-                  <p className="text-xs text-slate-muted">{v.category} • {v.state}</p>
-                </div>
-                <Badge tone="linen">{v.gstin}</Badge>
-              </div>
-              <p className="text-xs text-slate-subtle">{v.phone} • {v.upiOrBank}</p>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <p className="text-xs text-slate-muted">Manage fabric suppliers, karigars, and transporters with GSTIN and bank account details.</p>
+            <Button variant="primary" size="sm" onClick={openAddVendor}>
+              <Plus className="w-3.5 h-3.5" /> Add Vendor
+            </Button>
+          </div>
+          {state.vendors.length === 0 ? (
+            <Card className="py-10 text-center space-y-2.5">
+              <p className="text-sm text-slate-muted">No vendors added yet.</p>
+              <Button variant="primary" size="sm" onClick={openAddVendor}><Plus className="w-3.5 h-3.5" /> Add First Vendor</Button>
             </Card>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {state.vendors.map((v) => (
+                <Card key={v.id} className="space-y-2">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-slate-ink truncate">{v.name}</h3>
+                      <p className="text-xs text-slate-muted">{v.category}{v.state ? ` • ${v.state}` : ''}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Badge tone={v.gstin ? 'navy' : 'linen'}>{v.gstin ? `GST: ${v.gstin}` : 'No GST'}</Badge>
+                      <button type="button" onClick={() => openEditVendor(v)} className="p-1.5 rounded-lg text-navy hover:bg-navy-soft" title="Edit vendor">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => deleteVendor(v.id)} className="p-1.5 rounded-lg text-slate-subtle hover:text-terracotta-text hover:bg-terracotta-bg" title="Delete vendor">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-muted pt-2 border-t border-border-warm">
+                    <div>Phone: <strong className="text-slate-ink">{v.phone || '—'}</strong></div>
+                    <div>UPI: <strong className="text-slate-ink">{v.upiOrBank || '—'}</strong></div>
+                    <div>Bank: <strong className="text-slate-ink">{v.bankName || '—'}</strong></div>
+                    <div>A/C: <strong className="text-slate-ink tabular-nums">{v.bankAccountNo || '—'}</strong></div>
+                    <div>IFSC: <strong className="text-slate-ink uppercase">{v.ifscCode || '—'}</strong></div>
+                    {v.address && <div className="sm:col-span-2 truncate">Address: <strong className="text-slate-ink">{v.address}</strong></div>}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          <SheetModal open={vendorModalOpen} onClose={() => setVendorModalOpen(false)} title={editingVendorId ? 'Edit Vendor Details' : 'Add New Vendor'} subtitle="Store GST number (GSTIN), bank account, IFSC, UPI, and contact details.">
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="atelier-label">Vendor / Firm Name</label>
+                  <input className="atelier-input" placeholder="e.g. Sharma Fabrics Pvt Ltd" value={vName} onChange={(e) => setVName(e.target.value)} />
+                </div>
+                <div>
+                  <label className="atelier-label">Category</label>
+                  <select className="atelier-input" value={vCategory} onChange={(e) => setVCategory(e.target.value as Vendor['category'])}>
+                    <option value="Fabric Supplier">Fabric Supplier</option>
+                    <option value="Trim & Packing">Trim &amp; Packing</option>
+                    <option value="Job-Work Karigar">Job-Work Karigar</option>
+                    <option value="Transport / Misc">Transport / Misc</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="atelier-label">GST Number (GSTIN)</label>
+                  <input className="atelier-input uppercase" placeholder="e.g. 07ABCDE1234F1Z5" value={vGstin} onChange={(e) => setVGstin(e.target.value.toUpperCase())} />
+                </div>
+                <div>
+                  <label className="atelier-label">Phone / WhatsApp</label>
+                  <input className="atelier-input" placeholder="+91 98..." value={vPhone} onChange={(e) => setVPhone(e.target.value)} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="atelier-label">State</label>
+                  <input className="atelier-input" placeholder="e.g. Delhi, UP, Gujarat" value={vState} onChange={(e) => setVState(e.target.value)} />
+                </div>
+                <div>
+                  <label className="atelier-label">UPI ID</label>
+                  <input className="atelier-input" placeholder="vendor@upi" value={vUpi} onChange={(e) => setVUpi(e.target.value)} />
+                </div>
+              </div>
+              <div className="rounded-xl border border-border-warm bg-canvas p-3 space-y-2.5">
+                <div className="text-[11px] font-bold text-slate-ink">Bank Account Details</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="atelier-label">Bank Name</label>
+                    <input className="atelier-input bg-white" placeholder="HDFC / SBI" value={vBankName} onChange={(e) => setVBankName(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="atelier-label">Account Number</label>
+                    <input className="atelier-input bg-white tabular-nums" placeholder="A/C number" value={vBankAcc} onChange={(e) => setVBankAcc(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="atelier-label">IFSC Code</label>
+                    <input className="atelier-input bg-white uppercase" placeholder="HDFC0001234" value={vIfsc} onChange={(e) => setVIfsc(e.target.value.toUpperCase())} />
+                  </div>
+                </div>
+                <div>
+                  <label className="atelier-label">Address</label>
+                  <input className="atelier-input bg-white" placeholder="Shop / factory address" value={vAddress} onChange={(e) => setVAddress(e.target.value)} />
+                </div>
+              </div>
+              <Button variant="primary" className="w-full" onClick={handleSaveVendor}>
+                {editingVendorId ? 'Save Vendor Details' : 'Add Vendor'}
+              </Button>
+            </div>
+          </SheetModal>
         </div>
       )}
 

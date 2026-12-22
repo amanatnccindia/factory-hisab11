@@ -14,7 +14,7 @@ import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format'
 import { Badge, Button, Card, PageHeader, SheetModal, UnderlineTabs } from '@/components/ui/Atelier';
 
 export const TeamPage: React.FC = () => {
-  const { state, addPieceRateLog, markSalaryPaid, addEmployee, deleteEmployee, pushToast } = useERP();
+  const { state, addPieceRateLog, markSalaryPaid, addEmployee, updateEmployee, deleteEmployee, pushToast } = useERP();
   const {
     accounts,
     createAccount,
@@ -47,7 +47,22 @@ export const TeamPage: React.FC = () => {
   const [pRole, setPRole] = useState('Tailor (Stitching)');
   const [pPayType, setPPayType] = useState<'Fixed Monthly' | 'Piece-Rate Karigar' | 'Hybrid'>('Piece-Rate Karigar');
   const [pPhone, setPPhone] = useState('');
-  const [pRate, setPRate] = useState(0);
+  const [pRate, setPRate] = useState('');
+  const [pAadhaar, setPAadhaar] = useState('');
+  const [pBankName, setPBankName] = useState('');
+  const [pBankAcc, setPBankAcc] = useState('');
+  const [pIfsc, setPIfsc] = useState('');
+  const [pUpi, setPUpi] = useState('');
+  const [pAddress, setPAddress] = useState('');
+
+  // Editable bank/KYC state when viewing a worker card
+  const [eAadhaar, setEAadhaar] = useState('');
+  const [eBankName, setEBankName] = useState('');
+  const [eBankAcc, setEBankAcc] = useState('');
+  const [eIfsc, setEIfsc] = useState('');
+  const [eUpi, setEUpi] = useState('');
+  const [ePhone, setEPhone] = useState('');
+  const [eAddress, setEAddress] = useState('');
 
   const [wageOpen, setWageOpen] = useState(false);
   const karigars = state.employees.filter((e) => e.payType !== 'Fixed Monthly');
@@ -539,7 +554,16 @@ export const TeamPage: React.FC = () => {
                 <button
                   key={e.id}
                   type="button"
-                  onClick={() => setSelectedEmpId(e.id)}
+                  onClick={() => {
+                    setSelectedEmpId(e.id);
+                    setEAadhaar(e.aadhaarNumber || '');
+                    setEBankName(e.bankName || '');
+                    setEBankAcc(e.bankAccountNo || '');
+                    setEIfsc(e.ifscCode || '');
+                    setEUpi(e.bankOrUpi || '');
+                    setEPhone(e.phone || '');
+                    setEAddress(e.address || '');
+                  }}
                   className="text-left focus:outline-none focus:ring-2 focus:ring-navy/30 rounded-[16px]"
                 >
                   <Card className="space-y-1.5 hover:border-navy/40 hover:shadow-card-hover transition h-full">
@@ -553,6 +577,13 @@ export const TeamPage: React.FC = () => {
                         ? `${formatINR(e.monthlySalary, 0)} / month`
                         : `Default ₹${e.defaultPieceRate} / pc`}
                     </p>
+                    {(e.bankAccountNo || e.aadhaarNumber) && (
+                      <p className="text-[10px] text-slate-subtle truncate">
+                        {e.aadhaarNumber ? `Aadhaar: •••• ${e.aadhaarNumber.slice(-4)}` : ''}
+                        {e.aadhaarNumber && e.bankAccountNo ? ' · ' : ''}
+                        {e.bankAccountNo ? `Bank: •••• ${e.bankAccountNo.slice(-4)}` : ''}
+                      </p>
+                    )}
                     <div className="flex items-center justify-between pt-2 border-t border-border-warm">
                       <span className="text-[11px] text-slate-subtle">{e.phone || 'No phone'}</span>
                       <Badge tone={linkedAcc ? (linkedAcc.approvalStatus === 'approved' ? 'sage' : 'ochre') : 'linen'}>
@@ -590,10 +621,6 @@ export const TeamPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
                     <div className="rounded-xl bg-canvas border border-border-warm p-3">
-                      <div className="text-[10px] text-slate-subtle">Phone</div>
-                      <div className="font-semibold text-slate-ink mt-0.5">{emp.phone || '—'}</div>
-                    </div>
-                    <div className="rounded-xl bg-canvas border border-border-warm p-3">
                       <div className="text-[10px] text-slate-subtle">Pay Type</div>
                       <div className="font-semibold text-slate-ink mt-0.5">{emp.payType}</div>
                     </div>
@@ -605,6 +632,62 @@ export const TeamPage: React.FC = () => {
                           : `₹${emp.defaultPieceRate}/pc`}
                       </div>
                     </div>
+                    <div className="rounded-xl bg-canvas border border-border-warm p-3 col-span-2 sm:col-span-1">
+                      <div className="text-[10px] text-slate-subtle">Role</div>
+                      <div className="font-semibold text-slate-ink mt-0.5">{emp.role}</div>
+                    </div>
+                  </div>
+
+                  {/* Editable Bank Account & Aadhaar KYC Details */}
+                  <div className="rounded-2xl border border-border-warm bg-canvas p-4 space-y-3">
+                    <div className="text-xs font-bold text-slate-ink">Bank Account, UPI &amp; Aadhaar Details</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="atelier-label">Aadhaar Number (12 digits)</label>
+                        <input className="atelier-input bg-white tabular-nums" placeholder="XXXX XXXX XXXX" value={eAadhaar} onChange={(e) => setEAadhaar(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="atelier-label">Phone / WhatsApp</label>
+                        <input className="atelier-input bg-white tabular-nums" placeholder="+91 98..." value={ePhone} onChange={(e) => setEPhone(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="atelier-label">Bank Name</label>
+                        <input className="atelier-input bg-white" placeholder="e.g. SBI, HDFC, PNB" value={eBankName} onChange={(e) => setEBankName(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="atelier-label">Bank Account Number</label>
+                        <input className="atelier-input bg-white tabular-nums" placeholder="Account number" value={eBankAcc} onChange={(e) => setEBankAcc(e.target.value)} />
+                      </div>
+                      <div>
+                        <label className="atelier-label">IFSC Code</label>
+                        <input className="atelier-input bg-white uppercase" placeholder="e.g. SBIN0001234" value={eIfsc} onChange={(e) => setEIfsc(e.target.value.toUpperCase())} />
+                      </div>
+                      <div>
+                        <label className="atelier-label">UPI ID</label>
+                        <input className="atelier-input bg-white" placeholder="name@upi" value={eUpi} onChange={(e) => setEUpi(e.target.value)} />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="atelier-label">Address</label>
+                        <input className="atelier-input bg-white" placeholder="Full residential address" value={eAddress} onChange={(e) => setEAddress(e.target.value)} />
+                      </div>
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() =>
+                        updateEmployee(emp.id, {
+                          phone: ePhone.trim(),
+                          aadhaarNumber: eAadhaar.trim() || undefined,
+                          bankName: eBankName.trim() || undefined,
+                          bankAccountNo: eBankAcc.trim() || undefined,
+                          ifscCode: eIfsc.trim().toUpperCase() || undefined,
+                          bankOrUpi: eUpi.trim(),
+                          address: eAddress.trim() || undefined,
+                        })
+                      }
+                    >
+                      Save Bank &amp; Aadhaar Details
+                    </Button>
                   </div>
 
                   {linkedAcc ? (
@@ -740,7 +823,7 @@ export const TeamPage: React.FC = () => {
         </div>
       </SheetModal>
 
-      <SheetModal open={personOpen} onClose={() => setPersonOpen(false)} title="Add Team Member / Karigar" subtitle="Assign exact role and WhatsApp phone number for deadline reminders.">
+      <SheetModal open={personOpen} onClose={() => setPersonOpen(false)} title="Add Team Member / Karigar" subtitle="Assign role, WhatsApp phone, Aadhaar number, and bank account details.">
         <div className="space-y-3">
           <div>
             <label className="atelier-label">Full Name</label>
@@ -778,28 +861,71 @@ export const TeamPage: React.FC = () => {
             </div>
             <div>
               <label className="atelier-label">{pPayType === 'Fixed Monthly' ? 'Monthly Salary (₹)' : 'Default Rate (₹/pc)'}</label>
-              <input type="number" className="atelier-input tabular-nums" value={pRate} onChange={(e) => setPRate(Number(e.target.value) || 0)} />
+              <input type="number" className="atelier-input tabular-nums" placeholder="0" value={pRate} onChange={(e) => setPRate(e.target.value)} />
             </div>
           </div>
+
+          <div className="rounded-xl border border-border-warm bg-canvas p-3 space-y-2.5">
+            <div className="text-[11px] font-bold text-slate-ink">Aadhaar &amp; Bank Account Details (Optional)</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="atelier-label">Aadhaar Number</label>
+                <input className="atelier-input bg-white tabular-nums" placeholder="XXXX XXXX XXXX" value={pAadhaar} onChange={(e) => setPAadhaar(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label">Bank Name</label>
+                <input className="atelier-input bg-white" placeholder="e.g. SBI, HDFC" value={pBankName} onChange={(e) => setPBankName(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label">Bank Account #</label>
+                <input className="atelier-input bg-white tabular-nums" placeholder="Account number" value={pBankAcc} onChange={(e) => setPBankAcc(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label">IFSC Code</label>
+                <input className="atelier-input bg-white uppercase" placeholder="SBIN0001234" value={pIfsc} onChange={(e) => setPIfsc(e.target.value.toUpperCase())} />
+              </div>
+              <div>
+                <label className="atelier-label">UPI ID</label>
+                <input className="atelier-input bg-white" placeholder="name@upi" value={pUpi} onChange={(e) => setPUpi(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label">Address</label>
+                <input className="atelier-input bg-white" placeholder="City / street" value={pAddress} onChange={(e) => setPAddress(e.target.value)} />
+              </div>
+            </div>
+          </div>
+
           <Button
             variant="primary"
             className="w-full"
             onClick={() => {
               if (!pName.trim()) return;
+              const rateNum = Number(pRate) || 0;
               addEmployee({
                 name: pName.trim(),
                 role: pRole,
                 payType: pPayType,
-                monthlySalary: pPayType === 'Fixed Monthly' ? pRate : 0,
-                defaultPieceRate: pPayType === 'Fixed Monthly' ? 0 : pRate,
+                monthlySalary: pPayType === 'Fixed Monthly' ? rateNum : 0,
+                defaultPieceRate: pPayType === 'Fixed Monthly' ? 0 : rateNum,
                 phone: pPhone.trim(),
-                bankOrUpi: '',
+                bankOrUpi: pUpi.trim(),
+                aadhaarNumber: pAadhaar.trim() || undefined,
+                bankName: pBankName.trim() || undefined,
+                bankAccountNo: pBankAcc.trim() || undefined,
+                ifscCode: pIfsc.trim().toUpperCase() || undefined,
+                address: pAddress.trim() || undefined,
                 active: true,
               });
               setPersonOpen(false);
               setPName('');
               setPPhone('');
-              setPRate(0);
+              setPRate('');
+              setPAadhaar('');
+              setPBankName('');
+              setPBankAcc('');
+              setPIfsc('');
+              setPUpi('');
+              setPAddress('');
             }}
           >
             Add to Team
