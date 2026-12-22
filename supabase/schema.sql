@@ -16,11 +16,42 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   full_name text not null,
-  role text not null default 'staff' check (role in ('owner','admin','accountant','storekeeper','staff')),
+  role text not null default 'Tailor (Stitching)',
   approval_status text not null default 'pending' check (approval_status in ('pending','approved','rejected')),
+  permissions jsonb not null default '["tasks","products","store"]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists permissions jsonb not null default '["tasks","products","store"]'::jsonb;
+alter table public.profiles enable row level security;
+
+-- Helper: checks whether signed-in user is Owner / Admin
+create or replace function public.is_owner_admin()
+returns boolean language sql stable security definer as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid()
+      and approval_status = 'approved'
+      and role in ('owner','admin','Owner / Admin')
+  );
+$$;
+
+drop policy if exists "profiles_select_self_or_owner" on public.profiles;
+create policy "profiles_select_self_or_owner" on public.profiles
+  for select to authenticated
+  using ((select auth.uid()) = id or public.is_owner_admin());
+
+drop policy if exists "profiles_insert_self" on public.profiles;
+create policy "profiles_insert_self" on public.profiles
+  for insert to authenticated
+  with check ((select auth.uid()) = id);
+
+drop policy if exists "profiles_update_owner" on public.profiles;
+create policy "profiles_update_owner" on public.profiles
+  for update to authenticated
+  using (public.is_owner_admin())
+  with check (public.is_owner_admin());
 
 create table if not exists public.org_settings (
   id uuid primary key default gen_random_uuid(),

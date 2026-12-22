@@ -230,6 +230,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [currentUser]);
 
+  // Cloud Mode: load real profiles list from Supabase so approvals & permissions stay live across devices
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !currentUser) return;
+    let active = true;
+    supabase
+      .from('profiles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active || error || !Array.isArray(data) || data.length === 0) return;
+        const mapped = data.map((row) =>
+          normalizeAccount({
+            id: row.id,
+            fullName: row.full_name || row.email,
+            email: row.email,
+            role: (row.role === 'owner' || row.role === 'admin'
+              ? 'Owner / Admin'
+              : row.role === 'accountant'
+              ? 'Accountant'
+              : row.role === 'storekeeper'
+              ? 'Storekeeper'
+              : (row.role as UserRole)) || 'Tailor (Stitching)',
+            approvalStatus: (row.approval_status as ApprovalStatus) || 'pending',
+            permissions: Array.isArray(row.permissions) ? (row.permissions as FeatureKey[]) : undefined,
+            createdAt: row.created_at || new Date().toISOString(),
+          })
+        );
+        setAccounts(mapped);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id]);
+
   // Keep currentUser synced with live admin approvals, role, and permission checkbox changes
   useEffect(() => {
     if (!currentUser) return;
@@ -332,23 +366,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error || !data.user) {
           return { ok: false, error: error?.message || 'Sign up failed.' };
         }
+        const defaultPerms = getDefaultPermissionsForRole(params.role);
         await supabase.from('profiles').insert({
           id: data.user.id,
           email: normalized,
           full_name: params.fullName.trim(),
-          role: 'staff',
+          role: params.role,
           approval_status: 'pending',
+          permissions: defaultPerms,
         });
+        await supabase.auth.signOut();
         const pendingAcc: AuthAccount = normalizeAccount({
           id: data.user.id,
           fullName: params.fullName.trim(),
           email: normalized,
           role: params.role,
           approvalStatus: 'pending',
+          permissions: defaultPerms,
           createdAt: new Date().toISOString(),
         });
         setAccounts((prev) => [pendingAcc, ...prev]);
-        setCurrentUser(pendingAcc);
         return { ok: true, pending: true };
       }
 
@@ -420,26 +457,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAccounts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, approvalStatus: 'approved' } : a))
     );
+    if (isSupabaseConfigured && supabase) {
+      supabase.from('profiles').update({ approval_status: 'approved' }).eq('id', id).then(() => {});
+    }
   }, []);
 
   const rejectUser = useCallback((id: string) => {
     setAccounts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, approvalStatus: 'rejected' } : a))
     );
+    if (isSupabaseConfigured && supabase) {
+      supabase.from('profiles').update({ approval_status: 'rejected' }).eq('id', id).then(() => {});
+    }
   }, []);
 
   const updateUserRole = useCallback((id: string, role: UserRole) => {
+    const nextPerms = getDefaultPermissionsForRole(role);
     setAccounts((prev) =>
       prev.map((a) =>
         a.id === id
           ? {
               ...a,
               role,
-              permissions: getDefaultPermissionsForRole(role),
+              permissions: nextPerms,
             }
           : a
       )
     );
+    if (isSupabaseConfigured && supabase) {
+      supabase.from('profiles').update({ role, permissions: nextPerms }).eq('id', id).then(() => {});
+    }
   }, []);
 
   const toggleUserPermission = useCallback((id: string, feature: FeatureKey) => {
@@ -450,6 +497,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const next = curr.includes(feature)
           ? curr.filter((k) => k !== feature)
           : [...curr, feature];
+        if (isSupabaseConfigured && supabase) {
+          supabase.from('profiles').update({ permissions: next }).eq('id', id).then(() => {});
+        }
         return { ...a, permissions: next };
       })
     );
@@ -462,6 +512,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { ...a, permissions };
       })
     );
+    if (isSupabaseConfigured && supabase) {
+      supabase.from('profiles').update({ permissions }).eq('id', id).then(() => {});
+    }
   }, []);
 
   const resetUserPassword = useCallback((id: string, newPassword: string) => {
